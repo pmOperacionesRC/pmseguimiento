@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Centro de Monitoreo PMO</title>
+    
+    <!-- Dependencias CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #2563eb;
+            --bg-color: #f3f4f6;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-main);
+        }
+        header {
+            background-color: var(--card-bg); padding: 15px 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 15px;
+        }
+        h1 { margin: 0; font-size: 24px; color: var(--primary); }
+        
+        .tabs { display: flex; gap: 10px; }
+        .tab-btn {
+            padding: 10px 20px; border: none; background: #e5e7eb;
+            cursor: pointer; border-radius: 6px; font-weight: bold; transition: 0.3s;
+        }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .panel { display: none; padding: 30px; }
+        .panel.active { display: block; }
+
+        .controls { 
+            margin-bottom: 20px; display: flex; align-items: center; gap: 15px; 
+            background: var(--card-bg); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .slider { background-color: var(--primary); }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
+        .card { background: var(--card-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .kpi { font-size: 36px; font-weight: bold; color: var(--primary); margin: 10px 0; text-align: center; }
+
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; background: var(--card-bg); box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-radius: 10px; min-width: 800px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e5e7eb; }
+        th { background-color: var(--primary); color: white; }
+        
+        #loading { text-align: center; font-size: 18px; color: var(--primary); font-weight: bold; padding: 20px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Centro de Monitoreo PMO</h1>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('dashboard', this)">Dashboard Interactivo</button>
+            <button class="tab-btn" onclick="switchTab('tabla', this)">Base de Datos</button>
+        </div>
+    </header>
+
+    <div id="loading">Sincronizando datos con base de datos...</div>
+
+    <div id="dashboard" class="panel">
+        <div class="controls">
+            <label class="switch">
+                <input type="checkbox" id="toggleActivos" onchange="actualizarVista()" checked>
+                <span class="slider"></span>
+            </label>
+            <strong>Mostrar solo Condominios Activos</strong>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="card" style="grid-column: 1 / -1; display:flex; justify-content:space-around;">
+                <div><h3>Promedio de Avance Global</h3><div class="kpi" id="kpiGlobal">0%</div></div>
+                <div><h3>Condominios en Visualización</h3><div class="kpi" id="kpiTotal">0</div></div>
+            </div>
+            <div class="card"><canvas id="barChart"></canvas></div>
+            <div class="card"><canvas id="radarChart"></canvas></div>
+        </div>
+    </div>
+
+    <div id="tabla" class="panel">
+        <div class="table-container">
+            <table id="dataTable">
+                <thead>
+                    <tr>
+                        <th>Estado PM</th>
+                        <th>Condominio</th>
+                        <th>Criticidad (20%)</th>
+                        <th>Fichas Técnicas (30%)</th>
+                        <th>Comparativos (25%)</th>
+                        <th>Cronograma (25%)</th>
+                        <th>% Entregable Total</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // VARIABLE DE CONSULTA - ASIGNACIÓN DE DATOS
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv';
+
+        let rawData = [];
+        let barChartInstance = null;
+        let radarChartInstance = null;
+
+        window.onload = () => {
+            Papa.parse(csvUrl, {
+                download: true,
+                header: true,
+                dynamicTyping: true,
+                complete: function(results) {
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('dashboard').classList.add('active');
+                    
+                    rawData = results.data.map(row => {
+                        return {
+                            activo: String(row["Activo PM"]).trim().toLowerCase() === 'true',
+                            nombre: row["Condominio"],
+                            criticidad: parseVal(row["Criticidad"]),
+                            fichas: parseVal(row["Fichas Técnicas"]),
+                            comparativos: parseVal(row["Comparativos"]),
+                            cronograma: parseVal(row["Cronograma"]),
+                            entregable: parseVal(row["Entregable"])
+                        };
+                    }).filter(d => d.nombre);
+                    
+                    actualizarVista();
+                }
+            });
+        };
+
+        function parseVal(val) {
+            if (!val) return 0;
+            if (typeof val === 'number') return val;
+            let parsed = parseFloat(String(val).replace('%', ''));
+            return isNaN(parsed) ? 0 : (parsed > 1 ? parsed / 100 : parsed);
+        }
+
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            btnElement.classList.add('active');
+        }
+
+        function actualizarVista() {
+            const soloActivos = document.getElementById('toggleActivos').checked;
+            const datosFiltrados = soloActivos ? rawData.filter(d => d.activo === true) : rawData;
+
+            actualizarKPIs(datosFiltrados);
+            actualizarTabla(datosFiltrados);
+            actualizarGraficas(datosFiltrados);
+        }
+
+        function actualizarKPIs(datos) {
+            const total = datos.length;
+            const promGlobal = datos.reduce((acc, curr) => acc + curr.entregable, 0) / (total || 1);
+            document.getElementById('kpiTotal').innerText = total;
+            document.getElementById('kpiGlobal').innerText = (promGlobal * 100).toFixed(1) + '%';
+        }
+
+        function actualizarTabla(datos) {
+            const tbody = document.querySelector('#dataTable tbody');
+            tbody.innerHTML = '';
+            datos.forEach(d => {
+                const estadoText = d.activo ? 'Activo' : 'Inactivo';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${estadoText}</td>
+                        <td><strong>${d.nombre}</strong></td>
+                        <td>${(d.criticidad * 100).toFixed(0)}%</td>
+                        <td>${(d.fichas * 100).toFixed(0)}%</td>
+                        <td>${(d.comparativos * 100).toFixed(0)}%</td>
+                        <td>${(d.cronograma * 100).toFixed(0)}%</td>
+                        <td><strong>${(d.entregable * 100).toFixed(1)}%</strong></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function actualizarGraficas(datos) {
+            const labels = datos.map(d => d.nombre);
+            const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
+
+            if (barChartInstance) barChartInstance.destroy();
+            barChartInstance = new Chart(document.getElementById('barChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '% Avance Total',
+                        data: entregables,
+                        backgroundColor: '#2563eb'
+                    }]
+                },
+                options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+            });
+
+            const promCrit = datos.reduce((acc, d) => acc + d.criticidad, 0) / (datos.length || 1);
+            const promFichas = datos.reduce((acc, d) => acc + d.fichas, 0) / (datos.length || 1);
+            const promComp = datos.reduce((acc, d) => acc + d.comparativos, 0) / (datos.length || 1);
+            const promCrono = datos.reduce((acc, d) => acc + d.cronograma, 0) / (datos.length || 1);
+
+            if (radarChartInstance) radarChartInstance.destroy();
+            radarChartInstance = new Chart(document.getElementById('radarChart').getContext('2d'), {
+                type: 'radar',
+                data: {
+                    labels: ['Criticidad', 'Fichas Técnicas', 'Cuadros Comparativos', 'Cronograma'],
+                    datasets: [{
+                        label: 'Avance Promedio de las Fases',
+                        data: [promCrit*100, promFichas*100, promComp*100, promCrono*100],
+                        backgroundColor: 'rgba(37, 99, 235, 0.2)',
+                        borderColor: '#2563eb'
+                    }]
+                },
+                options: { responsive: true, scales: { r: { beginAtZero: true, max: 100 } } }
+            });
+        }
+    </script>
+</body>
+</html>
