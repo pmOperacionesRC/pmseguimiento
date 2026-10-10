@@ -3,120 +3,155 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Centro de Monitoreo PMO</title>
+    <title>Dashboard Dirección | PMO Operaciones</title>
     
-    <!-- Dependencias CDN -->
+    <!-- Tipografía Inter (Estándar Corporativo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (Framework de Diseño Profesional) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: { brand: { 50: '#eff6ff', 100: '#dbeafe', 500: '#3b82f6', 600: '#2563eb', 900: '#1e3a8a' } }
+                }
+            }
+        }
+    </script>
+
+    <!-- Dependencias de Lógica -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
-    
+
     <style>
-        :root {
-            --primary: #2563eb;
-            --bg-color: #f3f4f6;
-            --card-bg: #ffffff;
-            --text-main: #1f2937;
-        }
-        body {
-            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            margin: 0; padding: 0; background-color: var(--bg-color); color: var(--text-main);
-        }
-        header {
-            background-color: var(--card-bg); padding: 15px 30px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            display: flex; justify-content: space-between; align-items: center;
-            flex-wrap: wrap; gap: 15px;
-        }
-        h1 { margin: 0; font-size: 24px; color: var(--primary); }
+        /* Transiciones suaves para gráficas y pestañas */
+        body { -webkit-font-smoothing: antialiased; }
+        .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .tab-content.active { display: block; opacity: 1; }
         
-        .tabs { display: flex; gap: 10px; }
-        .tab-btn {
-            padding: 10px 20px; border: none; background: #e5e7eb;
-            cursor: pointer; border-radius: 6px; font-weight: bold; transition: 0.3s;
-        }
-        .tab-btn.active { background: var(--primary); color: white; }
-        .panel { display: none; padding: 30px; }
-        .panel.active { display: block; }
-
-        .controls { 
-            margin-bottom: 20px; display: flex; align-items: center; gap: 15px; 
-            background: var(--card-bg); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-        .switch { position: relative; display: inline-block; width: 50px; height: 24px; }
-        .switch input { opacity: 0; width: 0; height: 0; }
-        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
-        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
-        input:checked + .slider { background-color: var(--primary); }
-        input:checked + .slider:before { transform: translateX(26px); }
-
-        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px; }
-        .card { background: var(--card-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .kpi { font-size: 36px; font-weight: bold; color: var(--primary); margin: 10px 0; text-align: center; }
-
-        .table-container { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; background: var(--card-bg); box-shadow: 0 4px 6px rgba(0,0,0,0.05); border-radius: 10px; min-width: 800px; }
-        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #e5e7eb; }
-        th { background-color: var(--primary); color: white; }
-        
-        #loading { text-align: center; font-size: 18px; color: var(--primary); font-weight: bold; padding: 20px; }
+        /* Toggle Switch Premium */
+        .toggle-checkbox:checked { right: 0; border-color: #2563eb; }
+        .toggle-checkbox:checked + .toggle-label { background-color: #2563eb; }
+        .toggle-checkbox { right: 0; z-index: 1; border-color: #e5e7eb; transition: all 0.3s; }
+        .toggle-label { width: 3rem; height: 1.5rem; background-color: #e5e7eb; border-radius: 9999px; transition: all 0.3s; }
     </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-    <header>
-        <h1>Centro de Monitoreo PMO</h1>
-        <div class="tabs">
-            <button class="tab-btn active" onclick="switchTab('dashboard', this)">Dashboard Interactivo</button>
-            <button class="tab-btn" onclick="switchTab('tabla', this)">Base de Datos</button>
-        </div>
-    </header>
-
-    <div id="loading">Sincronizando datos con base de datos...</div>
-
-    <div id="dashboard" class="panel">
-        <div class="controls">
-            <label class="switch">
-                <input type="checkbox" id="toggleActivos" onchange="actualizarVista()" checked>
-                <span class="slider"></span>
-            </label>
-            <strong>Mostrar solo Condominios Activos</strong>
-        </div>
-
-        <div class="dashboard-grid">
-            <div class="card" style="grid-column: 1 / -1; display:flex; justify-content:space-around;">
-                <div><h3>Promedio de Avance Global</h3><div class="kpi" id="kpiGlobal">0%</div></div>
-                <div><h3>Condominios en Visualización</h3><div class="kpi" id="kpiTotal">0</div></div>
+    <!-- Navbar Corporativo -->
+    <nav class="bg-white border-b border-slate-200 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-4 sticky top-0 z-50">
+        <div class="flex items-center gap-3">
+            <div class="bg-brand-600 p-2 rounded-lg">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
             </div>
-            <div class="card"><canvas id="barChart"></canvas></div>
-            <div class="card"><canvas id="radarChart"></canvas></div>
+            <div>
+                <h1 class="text-xl font-bold text-slate-900 leading-tight">PMO Analytics</h1>
+                <p class="text-xs text-slate-500 font-medium tracking-wide">SEGUIMIENTO DE CONDOMINIOS</p>
+            </div>
         </div>
+        
+        <!-- Pestañas de Navegación -->
+        <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
+            <button onclick="switchTab('dashboard', this)" class="tab-btn px-4 py-2 text-sm font-semibold rounded-md bg-white text-brand-600 shadow-sm transition-all">Resumen Ejecutivo</button>
+            <button onclick="switchTab('tabla', this)" class="tab-btn px-4 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700 transition-all">Base de Datos</button>
+        </div>
+    </nav>
+
+    <!-- Estado de Carga -->
+    <div id="loading" class="flex flex-col items-center justify-center flex-grow py-20">
+        <svg class="animate-spin h-10 w-10 text-brand-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+        <p class="text-slate-500 font-medium">Sincronizando con Google Sheets...</p>
     </div>
 
-    <div id="tabla" class="panel">
-        <div class="table-container">
-            <table id="dataTable">
-                <thead>
-                    <tr>
-                        <th>Estado PM</th>
-                        <th>Condominio</th>
-                        <th>Criticidad (20%)</th>
-                        <th>Fichas Técnicas (30%)</th>
-                        <th>Comparativos (25%)</th>
-                        <th>Cronograma (25%)</th>
-                        <th>% Entregable Total</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
+    <!-- Contenedor Principal -->
+    <main class="p-6 max-w-7xl mx-auto w-full flex-grow">
+        
+        <!-- PESTAÑA 1: DASHBOARD -->
+        <div id="dashboard" class="tab-content">
+            <!-- Filtro -->
+            <div class="mb-8 flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-3">
+                    <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                        <input type="checkbox" name="toggle" id="toggleActivos" onchange="actualizarVista()" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                        <label for="toggleActivos" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
+                    </div>
+                    <div>
+                        <p class="text-sm font-semibold text-slate-800">Filtrar Portafolio Activo</p>
+                        <p class="text-xs text-slate-500">Excluir condominios inactivos del análisis general</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs (Tarjetas Superiores) -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
+                    <div class="relative z-10">
+                        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Avance Global Promedio</p>
+                        <p class="text-4xl font-bold text-slate-900" id="kpiGlobal">0%</p>
+                    </div>
+                    <div class="bg-brand-50 p-4 rounded-full relative z-10"><svg class="w-8 h-8 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
+                    <div class="relative z-10">
+                        <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Condominios en Análisis</p>
+                        <p class="text-4xl font-bold text-slate-900" id="kpiTotal">0</p>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-full relative z-10"><svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div>
+                </div>
+            </div>
+
+            <!-- Gráficas (Lado a lado) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Progreso por Condominio</h3>
+                    <div class="relative h-80 w-full"><canvas id="barChart"></canvas></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 w-full text-left">Madurez por Etapa Operativa</h3>
+                    <div class="relative h-80 w-full max-w-md"><canvas id="radarChart"></canvas></div>
+                </div>
+            </div>
         </div>
-    </div>
+
+        <!-- PESTAÑA 2: TABLA DE DATOS -->
+        <div id="tabla" class="tab-content bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+                <table id="dataTable" class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase tracking-wider text-slate-500">
+                            <th class="px-6 py-4 font-semibold">Estado</th>
+                            <th class="px-6 py-4 font-semibold">Condominio</th>
+                            <th class="px-6 py-4 font-semibold text-center">Criticidad</th>
+                            <th class="px-6 py-4 font-semibold text-center">Fichas</th>
+                            <th class="px-6 py-4 font-semibold text-center">Comparativos</th>
+                            <th class="px-6 py-4 font-semibold text-center">Cronograma</th>
+                            <th class="px-6 py-4 font-semibold text-right bg-brand-50 text-brand-900">Avance Total</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
 
     <script>
-        // VARIABLE DE CONSULTA - ASIGNACIÓN DE DATOS
-        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv';
+        // ==========================================
+        // 1. INSERTA TU LINK DE GOOGLE SHEETS AQUÍ
+        // ==========================================
+        const csvUrl = 'URL_DEL_CSV_AQUI'; 
 
         let rawData = [];
         let barChartInstance = null;
         let radarChartInstance = null;
+
+        // Configuración Global de Chart.js para diseño profesional
+        Chart.defaults.font.family = "'Inter', sans-serif";
+        Chart.defaults.color = '#64748b';
+        Chart.defaults.scale.grid.color = '#f1f5f9';
 
         window.onload = () => {
             Papa.parse(csvUrl, {
@@ -152,10 +187,13 @@
         }
 
         function switchTab(tabId, btnElement) {
-            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(tabId).classList.add('active');
-            btnElement.classList.add('active');
+            document.querySelectorAll('.tab-content').forEach(p => { p.classList.remove('active'); setTimeout(() => p.style.display = 'none', 300); });
+            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('bg-white', 'text-brand-600', 'shadow-sm'); b.classList.add('text-slate-500'); });
+            
+            setTimeout(() => { document.getElementById(tabId).style.display = 'block'; setTimeout(() => document.getElementById(tabId).classList.add('active'), 50); }, 10);
+            
+            btnElement.classList.remove('text-slate-500');
+            btnElement.classList.add('bg-white', 'text-brand-600', 'shadow-sm');
         }
 
         function actualizarVista() {
@@ -170,6 +208,7 @@
         function actualizarKPIs(datos) {
             const total = datos.length;
             const promGlobal = datos.reduce((acc, curr) => acc + curr.entregable, 0) / (total || 1);
+            
             document.getElementById('kpiTotal').innerText = total;
             document.getElementById('kpiGlobal').innerText = (promGlobal * 100).toFixed(1) + '%';
         }
@@ -177,40 +216,62 @@
         function actualizarTabla(datos) {
             const tbody = document.querySelector('#dataTable tbody');
             tbody.innerHTML = '';
+            
             datos.forEach(d => {
-                const estadoText = d.activo ? 'Activo' : 'Inactivo';
+                const badge = d.activo 
+                    ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Activo</span>' 
+                    : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-800">Inactivo</span>';
+                
                 tbody.innerHTML += `
-                    <tr>
-                        <td>${estadoText}</td>
-                        <td><strong>${d.nombre}</strong></td>
-                        <td>${(d.criticidad * 100).toFixed(0)}%</td>
-                        <td>${(d.fichas * 100).toFixed(0)}%</td>
-                        <td>${(d.comparativos * 100).toFixed(0)}%</td>
-                        <td>${(d.cronograma * 100).toFixed(0)}%</td>
-                        <td><strong>${(d.entregable * 100).toFixed(1)}%</strong></td>
+                    <tr class="hover:bg-slate-50 transition-colors">
+                        <td class="px-6 py-4 whitespace-nowrap">${badge}</td>
+                        <td class="px-6 py-4 font-semibold text-slate-800">${d.nombre}</td>
+                        <td class="px-6 py-4 text-center text-slate-500">${(d.criticidad * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-center text-slate-500">${(d.fichas * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-center text-slate-500">${(d.comparativos * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-center text-slate-500">${(d.cronograma * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-right font-bold text-brand-600 bg-brand-50/30">${(d.entregable * 100).toFixed(1)}%</td>
                     </tr>
                 `;
             });
         }
 
         function actualizarGraficas(datos) {
-            const labels = datos.map(d => d.nombre);
+            const labels = datos.map(d => d.nombre.length > 20 ? d.nombre.substring(0,20)+'...' : d.nombre);
             const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
 
+            // Gráfica de Barras
             if (barChartInstance) barChartInstance.destroy();
-            barChartInstance = new Chart(document.getElementById('barChart').getContext('2d'), {
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            
+            let gradient = ctxBar.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, '#3b82f6'); gradient.addColorStop(1, '#1e3a8a');
+
+            barChartInstance = new Chart(ctxBar, {
                 type: 'bar',
                 data: {
                     labels: labels,
                     datasets: [{
-                        label: '% Avance Total',
+                        label: 'Avance %',
                         data: entregables,
-                        backgroundColor: '#2563eb'
+                        backgroundColor: gradient,
+                        borderRadius: 6,
+                        borderSkipped: false,
+                        barThickness: 'flex',
+                        maxBarThickness: 40
                     }]
                 },
-                options: { responsive: true, scales: { y: { beginAtZero: true, max: 100 } } }
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1e293b', padding: 12, cornerRadius: 8 } },
+                    scales: { 
+                        y: { beginAtZero: true, max: 100, border: { display: false } },
+                        x: { grid: { display: false }, border: { display: false } }
+                    }
+                }
             });
 
+            // Gráfica de Radar
             const promCrit = datos.reduce((acc, d) => acc + d.criticidad, 0) / (datos.length || 1);
             const promFichas = datos.reduce((acc, d) => acc + d.fichas, 0) / (datos.length || 1);
             const promComp = datos.reduce((acc, d) => acc + d.comparativos, 0) / (datos.length || 1);
@@ -220,15 +281,26 @@
             radarChartInstance = new Chart(document.getElementById('radarChart').getContext('2d'), {
                 type: 'radar',
                 data: {
-                    labels: ['Criticidad', 'Fichas Técnicas', 'Cuadros Comparativos', 'Cronograma'],
+                    labels: ['1. Criticidad', '2. Fichas', '3. Comparativos', '4. Cronograma'],
                     datasets: [{
-                        label: 'Avance Promedio de las Fases',
+                        label: 'Promedio Global %',
                         data: [promCrit*100, promFichas*100, promComp*100, promCrono*100],
-                        backgroundColor: 'rgba(37, 99, 235, 0.2)',
-                        borderColor: '#2563eb'
+                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
+                        borderColor: '#2563eb',
+                        pointBackgroundColor: '#ffffff',
+                        pointBorderColor: '#2563eb',
+                        pointHoverBackgroundColor: '#2563eb',
+                        pointHoverBorderColor: '#ffffff',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        borderWidth: 2
                     }]
                 },
-                options: { responsive: true, scales: { r: { beginAtZero: true, max: 100 } } }
+                options: { 
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { position: 'bottom' } },
+                    scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: '#e2e8f0' }, angleLines: { color: '#e2e8f0' } } }
+                }
             });
         }
     </script>
