@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard Dirección | PMO Operaciones</title>
     
-    <!-- Tipografía Inter (Estándar Corporativo) -->
+    <!-- Tipografía Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- Tailwind CSS (Framework de Diseño Profesional) -->
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -28,12 +28,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
 
     <style>
-        /* Transiciones suaves para gráficas y pestañas */
         body { -webkit-font-smoothing: antialiased; }
         .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
         .tab-content.active { display: block; opacity: 1; }
         
-        /* Toggle Switch Premium */
         .toggle-checkbox:checked { right: 0; border-color: #2563eb; }
         .toggle-checkbox:checked + .toggle-label { background-color: #2563eb; }
         .toggle-checkbox { right: 0; z-index: 1; border-color: #e5e7eb; transition: all 0.3s; }
@@ -54,7 +52,6 @@
             </div>
         </div>
         
-        <!-- Pestañas de Navegación -->
         <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
             <button onclick="switchTab('dashboard', this)" class="tab-btn px-4 py-2 text-sm font-semibold rounded-md bg-white text-brand-600 shadow-sm transition-all">Resumen Ejecutivo</button>
             <button onclick="switchTab('tabla', this)" class="tab-btn px-4 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700 transition-all">Base de Datos</button>
@@ -73,7 +70,7 @@
         <!-- PESTAÑA 1: DASHBOARD -->
         <div id="dashboard" class="tab-content">
             <!-- Filtro -->
-            <div class="mb-8 flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="mb-6 flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div class="flex items-center gap-3">
                     <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
                         <input type="checkbox" name="toggle" id="toggleActivos" onchange="actualizarVista()" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
@@ -86,34 +83,44 @@
                 </div>
             </div>
 
-            <!-- KPIs (Tarjetas Superiores) -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
-                    <div class="relative z-10">
+            <!-- KPIs -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
                         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Avance Global Promedio</p>
                         <p class="text-4xl font-bold text-slate-900" id="kpiGlobal">0%</p>
                     </div>
-                    <div class="bg-brand-50 p-4 rounded-full relative z-10"><svg class="w-8 h-8 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg></div>
+                    <div class="bg-brand-50 p-4 rounded-full"><svg class="w-8 h-8 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg></div>
                 </div>
-                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between relative overflow-hidden">
-                    <div class="relative z-10">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
+                    <div>
                         <p class="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-1">Condominios en Análisis</p>
                         <p class="text-4xl font-bold text-slate-900" id="kpiTotal">0</p>
                     </div>
-                    <div class="bg-emerald-50 p-4 rounded-full relative z-10"><svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div>
+                    <div class="bg-emerald-50 p-4 rounded-full"><svg class="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg></div>
                 </div>
             </div>
 
-            <!-- Gráficas (Lado a lado) -->
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                    <h3 class="text-lg font-bold text-slate-800 mb-4">Progreso por Condominio</h3>
-                    <div class="relative h-80 w-full"><canvas id="barChart"></canvas></div>
+            <!-- Fila Superior de Gráficas: Barras Totales y Pastel -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                <!-- Gráfica de Progreso Total (Vertical) -->
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4">Progreso Total por Condominio</h3>
+                    <div class="relative h-64 w-full"><canvas id="barChart"></canvas></div>
                 </div>
+                <!-- Gráfica de Pastel (Hitos Terminados) -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
-                    <h3 class="text-lg font-bold text-slate-800 mb-4 w-full text-left">Madurez por Etapa Operativa</h3>
-                    <div class="relative h-80 w-full max-w-md"><canvas id="radarChart"></canvas></div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-2 w-full text-left">Hitos Completados (100%)</h3>
+                    <p class="text-xs text-slate-500 w-full text-left mb-4">Volumen de actividades finalizadas por categoría</p>
+                    <div class="relative h-56 w-full max-w-xs flex justify-center"><canvas id="pieChart"></canvas></div>
                 </div>
+            </div>
+
+            <!-- Fila Inferior de Gráficas: Barras Apiladas (Madurez Operativa) -->
+            <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-6">
+                <h3 class="text-lg font-bold text-slate-800 mb-2">Madurez Operativa (Desglose por Etapa)</h3>
+                <p class="text-xs text-slate-500 mb-6">Composición del avance de cada condominio según la ponderación de cada actividad.</p>
+                <div class="relative h-96 w-full"><canvas id="horizontalBarChart"></canvas></div>
             </div>
         </div>
 
@@ -142,13 +149,13 @@
         // ==========================================
         // 1. INSERTA TU LINK DE GOOGLE SHEETS AQUÍ
         // ==========================================
-        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv'; 
+        const csvUrl = 'URL_DEL_CSV_AQUI'; 
 
         let rawData = [];
         let barChartInstance = null;
-        let radarChartInstance = null;
+        let pieChartInstance = null;
+        let horizontalBarChartInstance = null;
 
-        // Configuración Global de Chart.js para diseño profesional
         Chart.defaults.font.family = "'Inter', sans-serif";
         Chart.defaults.color = '#64748b';
         Chart.defaults.scale.grid.color = '#f1f5f9';
@@ -208,7 +215,6 @@
         function actualizarKPIs(datos) {
             const total = datos.length;
             const promGlobal = datos.reduce((acc, curr) => acc + curr.entregable, 0) / (total || 1);
-            
             document.getElementById('kpiTotal').innerText = total;
             document.getElementById('kpiGlobal').innerText = (promGlobal * 100).toFixed(1) + '%';
         }
@@ -240,10 +246,17 @@
             const labels = datos.map(d => d.nombre.length > 20 ? d.nombre.substring(0,20)+'...' : d.nombre);
             const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
 
-            // Gráfica de Barras
+            // Paleta de colores para las etapas operativas
+            const coloresEtapas = {
+                crit: '#6366f1', // Indigo
+                fichas: '#10b981', // Emerald
+                comp: '#f59e0b', // Amber
+                crono: '#f43f5e'  // Rose
+            };
+
+            // 1. Gráfica de Barras Principal (Vertical)
             if (barChartInstance) barChartInstance.destroy();
             const ctxBar = document.getElementById('barChart').getContext('2d');
-            
             let gradient = ctxBar.createLinearGradient(0, 0, 0, 400);
             gradient.addColorStop(0, '#3b82f6'); gradient.addColorStop(1, '#1e3a8a');
 
@@ -255,10 +268,7 @@
                         label: 'Avance %',
                         data: entregables,
                         backgroundColor: gradient,
-                        borderRadius: 6,
-                        borderSkipped: false,
-                        barThickness: 'flex',
-                        maxBarThickness: 40
+                        borderRadius: 4,
                     }]
                 },
                 options: { 
@@ -271,35 +281,63 @@
                 }
             });
 
-            // Gráfica de Radar
-            const promCrit = datos.reduce((acc, d) => acc + d.criticidad, 0) / (datos.length || 1);
-            const promFichas = datos.reduce((acc, d) => acc + d.fichas, 0) / (datos.length || 1);
-            const promComp = datos.reduce((acc, d) => acc + d.comparativos, 0) / (datos.length || 1);
-            const promCrono = datos.reduce((acc, d) => acc + d.cronograma, 0) / (datos.length || 1);
+            // 2. Nueva Gráfica de Pastel (Doughnut) - Hitos 100% Completados
+            const countCrit = datos.filter(d => d.criticidad === 1).length;
+            const countFichas = datos.filter(d => d.fichas === 1).length;
+            const countComp = datos.filter(d => d.comparativos === 1).length;
+            const countCrono = datos.filter(d => d.cronograma === 1).length;
 
-            if (radarChartInstance) radarChartInstance.destroy();
-            radarChartInstance = new Chart(document.getElementById('radarChart').getContext('2d'), {
-                type: 'radar',
+            if (pieChartInstance) pieChartInstance.destroy();
+            pieChartInstance = new Chart(document.getElementById('pieChart').getContext('2d'), {
+                type: 'doughnut',
                 data: {
-                    labels: ['1. Criticidad', '2. Fichas', '3. Comparativos', '4. Cronograma'],
+                    labels: ['Criticidad (20%)', 'Fichas (30%)', 'Comparativos (25%)', 'Cronograma (25%)'],
                     datasets: [{
-                        label: 'Promedio Global %',
-                        data: [promCrit*100, promFichas*100, promComp*100, promCrono*100],
-                        backgroundColor: 'rgba(59, 130, 246, 0.15)',
-                        borderColor: '#2563eb',
-                        pointBackgroundColor: '#ffffff',
-                        pointBorderColor: '#2563eb',
-                        pointHoverBackgroundColor: '#2563eb',
-                        pointHoverBorderColor: '#ffffff',
-                        pointBorderWidth: 2,
-                        pointRadius: 4,
-                        borderWidth: 2
+                        data: [countCrit, countFichas, countComp, countCrono],
+                        backgroundColor: [coloresEtapas.crit, coloresEtapas.fichas, coloresEtapas.comp, coloresEtapas.crono],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
                     }]
                 },
-                options: { 
+                options: {
                     responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } },
-                    scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: '#e2e8f0' }, angleLines: { color: '#e2e8f0' } } }
+                    cutout: '65%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } },
+                        tooltip: { callbacks: { label: function(context) { return ' ' + context.raw + ' condominios al 100%'; } } }
+                    }
+                }
+            });
+
+            // 3. Nueva Gráfica Horizontal Apilada - Madurez Operativa
+            const valCrit = datos.map(d => (d.criticidad * 20).toFixed(1));
+            const valFichas = datos.map(d => (d.fichas * 30).toFixed(1));
+            const valComp = datos.map(d => (d.comparativos * 25).toFixed(1));
+            const valCrono = datos.map(d => (d.cronograma * 25).toFixed(1));
+
+            if (horizontalBarChartInstance) horizontalBarChartInstance.destroy();
+            horizontalBarChartInstance = new Chart(document.getElementById('horizontalBarChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Criticidad (Max 20%)', data: valCrit, backgroundColor: coloresEtapas.crit },
+                        { label: 'Fichas (Max 30%)', data: valFichas, backgroundColor: coloresEtapas.fichas },
+                        { label: 'Comparativos (Max 25%)', data: valComp, backgroundColor: coloresEtapas.comp },
+                        { label: 'Cronograma (Max 25%)', data: valCrono, backgroundColor: coloresEtapas.crono }
+                    ]
+                },
+                options: {
+                    indexAxis: 'y', // ESTO LA HACE HORIZONTAL
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top' },
+                        tooltip: { mode: 'index', intersect: false, backgroundColor: '#1e293b' }
+                    },
+                    scales: {
+                        x: { stacked: true, max: 100, title: { display: true, text: 'Porcentaje de Avance Total (%)' } },
+                        y: { stacked: true, grid: { display: false } }
+                    }
                 }
             });
         }
