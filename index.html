@@ -101,25 +101,25 @@
                 </div>
             </div>
 
-            <!-- Fila Superior de Gráficas: Barras Totales y Pastel -->
+            <!-- Fila Superior de Gráficas -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                <!-- Gráfica de Progreso Total (Vertical) -->
+                <!-- Gráfica de Progreso Total -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
                     <h3 class="text-lg font-bold text-slate-800 mb-4">Progreso Total por Condominio</h3>
                     <div class="relative h-64 w-full"><canvas id="barChart"></canvas></div>
                 </div>
-                <!-- Gráfica de Pastel (Hitos Terminados) -->
+                <!-- Gráfica de Pastel -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
                     <h3 class="text-lg font-bold text-slate-800 mb-2 w-full text-left">Hitos Completados (100%)</h3>
-                    <p class="text-xs text-slate-500 w-full text-left mb-4">Volumen de actividades finalizadas por categoría</p>
+                    <p class="text-xs text-slate-500 w-full text-left mb-4">Actividades finalizadas por categoría</p>
                     <div class="relative h-56 w-full max-w-xs flex justify-center"><canvas id="pieChart"></canvas></div>
                 </div>
             </div>
 
-            <!-- Fila Inferior de Gráficas: Barras Apiladas (Madurez Operativa) -->
+            <!-- Fila Inferior: Barras Apiladas Horizontales -->
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-2">Madurez Operativa (Desglose por Etapa)</h3>
-                <p class="text-xs text-slate-500 mb-6">Composición del avance de cada condominio según la ponderación de cada actividad.</p>
+                <p class="text-xs text-slate-500 mb-6">Composición del avance total de cada condominio según la ponderación de la actividad.</p>
                 <div class="relative h-96 w-full"><canvas id="horizontalBarChart"></canvas></div>
             </div>
         </div>
@@ -146,9 +146,7 @@
     </main>
 
     <script>
-        // ==========================================
-        // 1. INSERTA TU LINK DE GOOGLE SHEETS AQUÍ
-        // ==========================================
+        // AQUÍ ESTÁ TU ENLACE EXACTO (Ya no tienes que moverle nada)
         const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv'; 
 
         let rawData = [];
@@ -182,6 +180,10 @@
                     }).filter(d => d.nombre);
                     
                     actualizarVista();
+                },
+                error: function(error) {
+                    document.getElementById('loading').innerHTML = '<p class="text-red-500 font-bold">Error al leer la base de datos.</p>';
+                    console.error("PapaParse error:", error);
                 }
             });
         };
@@ -243,18 +245,17 @@
         }
 
         function actualizarGraficas(datos) {
-            const labels = datos.map(d => d.nombre.length > 20 ? d.nombre.substring(0,20)+'...' : d.nombre);
+            const labels = datos.map(d => d.nombre.length > 25 ? d.nombre.substring(0,25)+'...' : d.nombre);
             const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
 
-            // Paleta de colores para las etapas operativas
             const coloresEtapas = {
-                crit: '#6366f1', // Indigo
-                fichas: '#10b981', // Emerald
-                comp: '#f59e0b', // Amber
-                crono: '#f43f5e'  // Rose
+                crit: '#6366f1',
+                fichas: '#10b981',
+                comp: '#f59e0b',
+                crono: '#f43f5e'
             };
 
-            // 1. Gráfica de Barras Principal (Vertical)
+            // 1. Gráfica Barras Vertical
             if (barChartInstance) barChartInstance.destroy();
             const ctxBar = document.getElementById('barChart').getContext('2d');
             let gradient = ctxBar.createLinearGradient(0, 0, 0, 400);
@@ -281,7 +282,7 @@
                 }
             });
 
-            // 2. Nueva Gráfica de Pastel (Doughnut) - Hitos 100% Completados
+            // 2. Gráfica Pastel (Doughnut)
             const countCrit = datos.filter(d => d.criticidad === 1).length;
             const countFichas = datos.filter(d => d.fichas === 1).length;
             const countComp = datos.filter(d => d.comparativos === 1).length;
@@ -309,7 +310,7 @@
                 }
             });
 
-            // 3. Nueva Gráfica Horizontal Apilada - Madurez Operativa
+            // 3. Gráfica Horizontal Apilada
             const valCrit = datos.map(d => (d.criticidad * 20).toFixed(1));
             const valFichas = datos.map(d => (d.fichas * 30).toFixed(1));
             const valComp = datos.map(d => (d.comparativos * 25).toFixed(1));
@@ -328,7 +329,7 @@
                     ]
                 },
                 options: {
-                    indexAxis: 'y', // ESTO LA HACE HORIZONTAL
+                    indexAxis: 'y',
                     responsive: true, maintainAspectRatio: false,
                     plugins: {
                         legend: { position: 'top' },
