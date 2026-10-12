@@ -13,9 +13,9 @@
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
         
-        /* SISTEMA DE PESTAÑAS BLINDADO */
-        .tab-content { display: none; }
-        .tab-content.active { display: block; animation: fadeIn 0.4s ease-in-out; }
+        /* SISTEMA DE PESTAÑAS SIMPLIFICADO Y A PRUEBA DE FALLOS */
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.3s ease-in-out; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
         
         .toggle-checkbox:checked { right: 0; border-color: #2563eb; }
@@ -33,28 +33,30 @@
             <p class="text-xs text-slate-500">SEGUIMIENTO DE CONDOMINIOS</p>
         </div>
         <div class="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
-            <button onclick="switchTab('dashboard', this)" class="tab-btn active px-4 py-2 text-sm font-semibold rounded-md bg-white text-blue-600 shadow-sm">Resumen Ejecutivo</button>
-            <button onclick="switchTab('tabla', this)" class="tab-btn px-4 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700">Base de Datos</button>
+            <!-- Botones de Pestañas (Nota: llaman a la función cambiarPestana) -->
+            <button onclick="cambiarPestana('panel-dashboard', this)" class="btn-pestana active px-4 py-2 text-sm font-semibold rounded-md bg-white text-blue-600 shadow-sm">Resumen Ejecutivo</button>
+            <button onclick="cambiarPestana('panel-tabla', this)" class="btn-pestana px-4 py-2 text-sm font-semibold rounded-md text-slate-500 hover:text-slate-700">Base de Datos</button>
         </div>
     </nav>
 
-    <!-- Cargador -->
-    <div id="loading" class="flex flex-col items-center justify-center py-20">
-        <p class="text-blue-600 font-bold">Cargando base de datos...</p>
+    <!-- Pantalla de Carga y Errores -->
+    <div id="pantalla-mensaje" class="flex flex-col items-center justify-center py-20">
+        <svg id="icono-carga" class="animate-spin h-10 w-10 text-blue-600 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+        <p id="texto-mensaje" class="text-blue-600 font-bold text-lg">Conectando con Google Sheets...</p>
     </div>
 
-    <main class="p-6 max-w-7xl mx-auto w-full">
-        <!-- PESTAÑA 1 -->
-        <div id="dashboard" class="tab-content">
+    <!-- Contenedor Principal de la App -->
+    <main id="app-principal" class="p-6 max-w-7xl mx-auto w-full hidden">
+        
+        <!-- PESTAÑA 1: DASHBOARD -->
+        <div id="panel-dashboard" class="tab-panel active">
             <div class="mb-6 flex items-center justify-between bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
                 <div class="flex items-center gap-3">
                     <div class="relative inline-block w-12 mr-2">
-                        <input type="checkbox" id="toggleActivos" onchange="actualizarVista()" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
+                        <input type="checkbox" id="toggleActivos" onchange="renderizarDatos()" checked class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-4 appearance-none cursor-pointer"/>
                         <label for="toggleActivos" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-300 cursor-pointer"></label>
                     </div>
-                    <div>
-                        <p class="text-sm font-semibold text-slate-800">Filtrar Portafolio Activo</p>
-                    </div>
+                    <div><p class="text-sm font-semibold text-slate-800">Filtrar Portafolio Activo</p></div>
                 </div>
             </div>
 
@@ -81,13 +83,13 @@
             </div>
 
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-                <h3 class="text-lg font-bold mb-4">Madurez Operativa (Desglose por Etapa)</h3>
+                <h3 class="text-lg font-bold mb-4">Madurez Operativa (Ponderación: 20% c/u)</h3>
                 <div class="relative h-96 w-full"><canvas id="horizontalBarChart"></canvas></div>
             </div>
         </div>
 
-        <!-- PESTAÑA 2 -->
-        <div id="tabla" class="tab-content bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <!-- PESTAÑA 2: TABLA -->
+        <div id="panel-tabla" class="tab-panel bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
                     <tr>
@@ -107,134 +109,147 @@
     </main>
 
     <script>
+        // Enlace de Google Sheets
         const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv'; 
-        let rawData = [];
-        let chart1, chart2, chart3;
+        
+        let datosGlobales = [];
+        let graficas = { bar: null, pie: null, horizontal: null };
 
-        // Limpiar nombres de columnas para evitar fallos por espacios o acentos
-        function cleanKey(key) {
-            return String(key).trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        // 1. SISTEMA DE PESTAÑAS INDEPENDIENTE
+        function cambiarPestana(idPanel, botonClickeado) {
+            try {
+                // Ocultar todos los paneles
+                document.querySelectorAll('.tab-panel').forEach(panel => {
+                    panel.classList.remove('active');
+                });
+                // Resetear botones
+                document.querySelectorAll('.btn-pestana').forEach(btn => {
+                    btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+                    btn.classList.add('text-slate-500');
+                });
+
+                // Activar el seleccionado
+                document.getElementById(idPanel).classList.add('active');
+                botonClickeado.classList.remove('text-slate-500');
+                botonClickeado.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+            } catch (err) {
+                console.error("Error al cambiar pestaña:", err);
+            }
         }
 
+        // 2. LECTOR DE DATOS (CON MANEJO DE ERRORES)
         window.onload = () => {
             Papa.parse(csvUrl, {
                 download: true,
                 header: true,
-                dynamicTyping: true,
                 skipEmptyLines: true,
                 complete: function(results) {
-                    document.getElementById('loading').style.display = 'none';
-                    document.getElementById('dashboard').classList.add('active');
-                    
-                    // Transformar llaves del CSV a un formato limpio
-                    const cleanedData = results.data.map(row => {
-                        let newRow = {};
-                        for (let key in row) { newRow[cleanKey(key)] = row[key]; }
-                        return newRow;
-                    });
+                    try {
+                        if (!results.data || results.data.length === 0) {
+                            throw new Error("El archivo CSV está vacío o no tiene el formato correcto.");
+                        }
 
-                    rawData = cleanedData.map(row => {
-                        return {
-                            activo: String(row["activo pm"] || '').trim().toLowerCase() === 'true',
-                            nombre: row["condominio"] || "Sin Nombre",
-                            criticidad: parseVal(row["criticidad"]),
-                            fichas: parseVal(row["fichas tecnicas"]),
-                            comparativos: parseVal(row["comparativos"]),
-                            cronograma: parseVal(row["cronograma"]),
-                            presupuesto: parseVal(row["presupuesto"]),
-                            entregable: parseVal(row["entregable"])
-                        };
-                    }).filter(d => d.nombre !== "Sin Nombre");
-                    
-                    actualizarVista();
+                        // Limpieza extrema de datos
+                        datosGlobales = results.data.map(row => {
+                            // Buscar llaves independientemente de mayúsculas/espacios/acentos
+                            const llaves = Object.keys(row);
+                            const obtenerValor = (nombresPosibles) => {
+                                let llaveEncontrada = llaves.find(k => nombresPosibles.some(nombre => String(k).toLowerCase().includes(nombre)));
+                                return llaveEncontrada ? row[llaveEncontrada] : 0;
+                            };
+
+                            const valorActivo = String(obtenerValor(['activo pm', 'activo']) || '').trim().toLowerCase();
+                            
+                            return {
+                                activo: (valorActivo === 'true' || valorActivo === 'verdadero' || valorActivo === 'si' || valorActivo === '1'),
+                                nombre: String(obtenerValor(['condominio', 'nombre']) || "Desconocido").trim(),
+                                criticidad: parseVal(obtenerValor(['criticidad'])),
+                                fichas: parseVal(obtenerValor(['fichas', 'técnicas', 'tecnicas'])),
+                                comparativos: parseVal(obtenerValor(['comparativos'])),
+                                cronograma: parseVal(obtenerValor(['cronograma'])),
+                                presupuesto: parseVal(obtenerValor(['presupuesto'])),
+                                entregable: parseVal(obtenerValor(['entregable', 'total']))
+                            };
+                        }).filter(d => d.nombre !== "Desconocido" && d.nombre !== "");
+
+                        // Quitar pantalla de carga y mostrar app
+                        document.getElementById('pantalla-mensaje').style.display = 'none';
+                        document.getElementById('app-principal').classList.remove('hidden');
+                        
+                        renderizarDatos();
+
+                    } catch (error) {
+                        mostrarError("Error al procesar los datos: " + error.message);
+                    }
+                },
+                error: function(error) {
+                    mostrarError("No se pudo descargar el archivo de Google Sheets. Verifica el enlace CSV. Error: " + error.message);
                 }
             });
         };
 
+        function mostrarError(mensaje) {
+            document.getElementById('icono-carga').style.display = 'none';
+            document.getElementById('texto-mensaje').classList.remove('text-blue-600');
+            document.getElementById('texto-mensaje').classList.add('text-red-600');
+            document.getElementById('texto-mensaje').innerText = mensaje;
+            console.error(mensaje);
+        }
+
         function parseVal(val) {
-            if (!val) return 0;
+            if (val === null || val === undefined || val === '') return 0;
             if (typeof val === 'number') return val;
-            let parsed = parseFloat(String(val).replace('%', ''));
+            let parsed = parseFloat(String(val).replace('%', '').trim());
             return isNaN(parsed) ? 0 : (parsed > 1 ? parsed / 100 : parsed);
         }
 
-        // FUNCIÓN DE PESTAÑAS REPARADA
-        function switchTab(tabId, btn) {
-            document.querySelectorAll('.tab-content').forEach(p => p.classList.remove('active'));
-            document.querySelectorAll('.tab-btn').forEach(b => {
-                b.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
-                b.classList.add('text-slate-500');
-            });
-            document.getElementById(tabId).classList.add('active');
-            btn.classList.remove('text-slate-500');
-            btn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+        // 3. RENDERIZADO DE TABLA Y GRÁFICAS
+        function renderizarDatos() {
+            try {
+                const soloActivos = document.getElementById('toggleActivos').checked;
+                const datos = soloActivos ? datosGlobales.filter(d => d.activo) : datosGlobales;
+
+                // Actualizar KPIs
+                document.getElementById('kpiTotal').innerText = datos.length;
+                const prom = datos.length ? datos.reduce((acc, d) => acc + d.entregable, 0) / datos.length : 0;
+                document.getElementById('kpiGlobal').innerText = (prom * 100).toFixed(1) + '%';
+
+                // Actualizar Tabla
+                const tbody = document.getElementById('tableBody');
+                tbody.innerHTML = datos.map(d => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-6 py-4">${d.activo ? '<span class="px-2 py-1 rounded-full text-xs bg-emerald-100 text-emerald-800 font-bold">Activo</span>' : '<span class="px-2 py-1 rounded-full text-xs bg-slate-200 text-slate-600 font-bold">Inactivo</span>'}</td>
+                        <td class="px-6 py-4 font-semibold text-slate-800">${d.nombre}</td>
+                        <td class="px-4 py-4 text-center text-slate-500">${(d.criticidad * 100).toFixed(0)}%</td>
+                        <td class="px-4 py-4 text-center text-slate-500">${(d.fichas * 100).toFixed(0)}%</td>
+                        <td class="px-4 py-4 text-center text-slate-500">${(d.comparativos * 100).toFixed(0)}%</td>
+                        <td class="px-4 py-4 text-center text-slate-500">${(d.cronograma * 100).toFixed(0)}%</td>
+                        <td class="px-4 py-4 text-center text-blue-600 font-bold">${(d.presupuesto * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-right font-bold text-blue-800 bg-blue-50/50">${(d.entregable * 100).toFixed(1)}%</td>
+                    </tr>
+                `).join('');
+
+                dibujarGraficas(datos);
+            } catch (error) {
+                console.error("Error al renderizar los datos:", error);
+            }
         }
 
-        function actualizarVista() {
-            const soloActivos = document.getElementById('toggleActivos').checked;
-            const datos = soloActivos ? rawData.filter(d => d.activo) : rawData;
-
-            // KPIs
-            document.getElementById('kpiTotal').innerText = datos.length;
-            const prom = datos.length ? datos.reduce((acc, d) => acc + d.entregable, 0) / datos.length : 0;
-            document.getElementById('kpiGlobal').innerText = (prom * 100).toFixed(1) + '%';
-
-            // Tabla
-            const tbody = document.getElementById('tableBody');
-            tbody.innerHTML = datos.map(d => `
-                <tr class="hover:bg-slate-50">
-                    <td class="px-6 py-4">${d.activo ? '<span class="px-2 py-1 rounded-full text-xs bg-emerald-100 text-emerald-800">Activo</span>' : '<span class="px-2 py-1 rounded-full text-xs bg-slate-200">Inactivo</span>'}</td>
-                    <td class="px-6 py-4 font-semibold">${d.nombre}</td>
-                    <td class="px-4 py-4 text-center">${(d.criticidad * 100).toFixed(0)}%</td>
-                    <td class="px-4 py-4 text-center">${(d.fichas * 100).toFixed(0)}%</td>
-                    <td class="px-4 py-4 text-center">${(d.comparativos * 100).toFixed(0)}%</td>
-                    <td class="px-4 py-4 text-center">${(d.cronograma * 100).toFixed(0)}%</td>
-                    <td class="px-4 py-4 text-center text-blue-600 font-bold">${(d.presupuesto * 100).toFixed(0)}%</td>
-                    <td class="px-6 py-4 text-right font-bold bg-blue-50">${(d.entregable * 100).toFixed(1)}%</td>
-                </tr>
-            `).join('');
-
-            actualizarGraficas(datos);
-        }
-
-        function actualizarGraficas(datos) {
+        function dibujarGraficas(datos) {
+            Chart.defaults.font.family = "'Inter', sans-serif";
             const labels = datos.map(d => d.nombre.length > 20 ? d.nombre.substring(0,20)+'...' : d.nombre);
-            const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
-            
             const cols = ['#6366f1', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
 
-            if (chart1) chart1.destroy();
-            chart1 = new Chart(document.getElementById('barChart'), {
-                type: 'bar', data: { labels, datasets: [{ data: entregables, backgroundColor: '#3b82f6', borderRadius: 4 }] },
+            // Gráfica 1: Barras Verticals
+            if (graficas.bar) graficas.bar.destroy();
+            graficas.bar = new Chart(document.getElementById('barChart'), {
+                type: 'bar', 
+                data: { labels, datasets: [{ data: datos.map(d => (d.entregable * 100).toFixed(1)), backgroundColor: '#3b82f6', borderRadius: 4 }] },
                 options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { max: 100 } } }
             });
 
+            // Gráfica 2: Pastel
             const hits = [
-                datos.filter(d => d.criticidad === 1).length, datos.filter(d => d.fichas === 1).length,
-                datos.filter(d => d.comparativos === 1).length, datos.filter(d => d.cronograma === 1).length,
-                datos.filter(d => d.presupuesto === 1).length
-            ];
-
-            if (chart2) chart2.destroy();
-            chart2 = new Chart(document.getElementById('pieChart'), {
-                type: 'doughnut', data: { labels: ['Criticidad', 'Fichas', 'Comparativos', 'Cronograma', 'Presupuesto'], datasets: [{ data: hits, backgroundColor: cols }] },
-                options: { responsive: true, maintainAspectRatio: false, cutout: '60%' }
-            });
-
-            if (chart3) chart3.destroy();
-            chart3 = new Chart(document.getElementById('horizontalBarChart'), {
-                type: 'bar', data: {
-                    labels, datasets: [
-                        { label: 'Criticidad', data: datos.map(d => d.criticidad * 20), backgroundColor: cols[0] },
-                        { label: 'Fichas', data: datos.map(d => d.fichas * 20), backgroundColor: cols[1] },
-                        { label: 'Comparativos', data: datos.map(d => d.comparativos * 20), backgroundColor: cols[2] },
-                        { label: 'Cronograma', data: datos.map(d => d.cronograma * 20), backgroundColor: cols[3] },
-                        { label: 'Presupuesto', data: datos.map(d => d.presupuesto * 20), backgroundColor: cols[4] }
-                    ]
-                },
-                options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true, max: 100 }, y: { stacked: true } } }
-            });
-        }
-    </script>
-</body>
-</html>
+                datos.filter(d => d.criticidad === 1).length, 
+                datos.filter(d => d.fichas === 1).length,
+                datos.filter(d => d.compar
