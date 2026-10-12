@@ -29,7 +29,7 @@
 
     <style>
         body { -webkit-font-smoothing: antialiased; }
-        .tab-content { display: none; opacity: 0; transition: opacity 0.3s ease-in-out; }
+        .tab-content { display: none; opacity: 0; transition: opacity 0.2s ease-in-out; }
         .tab-content.active { display: block; opacity: 1; }
         
         .toggle-checkbox:checked { right: 0; border-color: #2563eb; }
@@ -103,12 +103,10 @@
 
             <!-- Fila Superior de Gráficas -->
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-                <!-- Gráfica de Progreso Total -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm lg:col-span-2">
                     <h3 class="text-lg font-bold text-slate-800 mb-4">Progreso Total por Condominio</h3>
                     <div class="relative h-64 w-full"><canvas id="barChart"></canvas></div>
                 </div>
-                <!-- Gráfica de Pastel -->
                 <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col items-center">
                     <h3 class="text-lg font-bold text-slate-800 mb-2 w-full text-left">Hitos Completados (100%)</h3>
                     <p class="text-xs text-slate-500 w-full text-left mb-4">Actividades finalizadas por categoría</p>
@@ -119,7 +117,7 @@
             <!-- Fila Inferior: Barras Apiladas Horizontales -->
             <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm mb-6">
                 <h3 class="text-lg font-bold text-slate-800 mb-2">Madurez Operativa (Desglose por Etapa)</h3>
-                <p class="text-xs text-slate-500 mb-6">Composición del avance total de cada condominio según la ponderación de la actividad.</p>
+                <p class="text-xs text-slate-500 mb-6">Composición del avance total de cada condominio (Ponderación 20% por actividad).</p>
                 <div class="relative h-96 w-full"><canvas id="horizontalBarChart"></canvas></div>
             </div>
         </div>
@@ -136,6 +134,7 @@
                             <th class="px-6 py-4 font-semibold text-center">Fichas</th>
                             <th class="px-6 py-4 font-semibold text-center">Comparativos</th>
                             <th class="px-6 py-4 font-semibold text-center">Cronograma</th>
+                            <th class="px-6 py-4 font-semibold text-center">Presupuesto</th>
                             <th class="px-6 py-4 font-semibold text-right bg-brand-50 text-brand-900">Avance Total</th>
                         </tr>
                     </thead>
@@ -146,8 +145,7 @@
     </main>
 
     <script>
-        // AQUÍ ESTÁ TU ENLACE EXACTO (Ya no tienes que moverle nada)
-        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?output=csv'; 
+        const csvUrl = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv'; 
 
         let rawData = [];
         let barChartInstance = null;
@@ -175,6 +173,7 @@
                             fichas: parseVal(row["Fichas Técnicas"]),
                             comparativos: parseVal(row["Comparativos"]),
                             cronograma: parseVal(row["Cronograma"]),
+                            presupuesto: parseVal(row["Presupuesto"]), // Nva Columna
                             entregable: parseVal(row["Entregable"])
                         };
                     }).filter(d => d.nombre);
@@ -195,12 +194,25 @@
             return isNaN(parsed) ? 0 : (parsed > 1 ? parsed / 100 : parsed);
         }
 
+        // FUNCIÓN DE PESTAÑAS CORREGIDA (Sin Race Conditions)
         function switchTab(tabId, btnElement) {
-            document.querySelectorAll('.tab-content').forEach(p => { p.classList.remove('active'); setTimeout(() => p.style.display = 'none', 300); });
-            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('bg-white', 'text-brand-600', 'shadow-sm'); b.classList.add('text-slate-500'); });
+            // 1. Ocultar todos los paneles
+            document.querySelectorAll('.tab-content').forEach(p => {
+                p.classList.remove('active');
+                p.style.display = 'none';
+            });
+            // 2. Reiniciar estilos de los botones
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('bg-white', 'text-brand-600', 'shadow-sm');
+                b.classList.add('text-slate-500');
+            });
+
+            // 3. Mostrar panel seleccionado
+            const activeTab = document.getElementById(tabId);
+            activeTab.style.display = 'block';
+            setTimeout(() => activeTab.classList.add('active'), 10);
             
-            setTimeout(() => { document.getElementById(tabId).style.display = 'block'; setTimeout(() => document.getElementById(tabId).classList.add('active'), 50); }, 10);
-            
+            // 4. Resaltar botón presionado
             btnElement.classList.remove('text-slate-500');
             btnElement.classList.add('bg-white', 'text-brand-600', 'shadow-sm');
         }
@@ -238,6 +250,7 @@
                         <td class="px-6 py-4 text-center text-slate-500">${(d.fichas * 100).toFixed(0)}%</td>
                         <td class="px-6 py-4 text-center text-slate-500">${(d.comparativos * 100).toFixed(0)}%</td>
                         <td class="px-6 py-4 text-center text-slate-500">${(d.cronograma * 100).toFixed(0)}%</td>
+                        <td class="px-6 py-4 text-center text-slate-500">${(d.presupuesto * 100).toFixed(0)}%</td>
                         <td class="px-6 py-4 text-right font-bold text-brand-600 bg-brand-50/30">${(d.entregable * 100).toFixed(1)}%</td>
                     </tr>
                 `;
@@ -249,10 +262,11 @@
             const entregables = datos.map(d => (d.entregable * 100).toFixed(1));
 
             const coloresEtapas = {
-                crit: '#6366f1',
-                fichas: '#10b981',
-                comp: '#f59e0b',
-                crono: '#f43f5e'
+                crit: '#6366f1',    // Indigo
+                fichas: '#10b981',  // Emerald
+                comp: '#f59e0b',    // Amber
+                crono: '#f43f5e',   // Rose
+                presup: '#8b5cf6'   // Violet (NUEVO)
             };
 
             // 1. Gráfica Barras Vertical
@@ -265,12 +279,7 @@
                 type: 'bar',
                 data: {
                     labels: labels,
-                    datasets: [{
-                        label: 'Avance %',
-                        data: entregables,
-                        backgroundColor: gradient,
-                        borderRadius: 4,
-                    }]
+                    datasets: [{ label: 'Avance %', data: entregables, backgroundColor: gradient, borderRadius: 4 }]
                 },
                 options: { 
                     responsive: true, maintainAspectRatio: false,
@@ -282,39 +291,39 @@
                 }
             });
 
-            // 2. Gráfica Pastel (Doughnut)
+            // 2. Gráfica Pastel (Doughnut) - Actualizado con 5 variables
             const countCrit = datos.filter(d => d.criticidad === 1).length;
             const countFichas = datos.filter(d => d.fichas === 1).length;
             const countComp = datos.filter(d => d.comparativos === 1).length;
             const countCrono = datos.filter(d => d.cronograma === 1).length;
+            const countPresup = datos.filter(d => d.presupuesto === 1).length;
 
             if (pieChartInstance) pieChartInstance.destroy();
             pieChartInstance = new Chart(document.getElementById('pieChart').getContext('2d'), {
                 type: 'doughnut',
                 data: {
-                    labels: ['Criticidad (20%)', 'Fichas (30%)', 'Comparativos (25%)', 'Cronograma (25%)'],
+                    labels: ['Criticidad (20%)', 'Fichas (20%)', 'Comparativos (20%)', 'Cronograma (20%)', 'Presupuesto (20%)'],
                     datasets: [{
-                        data: [countCrit, countFichas, countComp, countCrono],
-                        backgroundColor: [coloresEtapas.crit, coloresEtapas.fichas, coloresEtapas.comp, coloresEtapas.crono],
-                        borderWidth: 2,
-                        borderColor: '#ffffff'
+                        data: [countCrit, countFichas, countComp, countCrono, countPresup],
+                        backgroundColor: [coloresEtapas.crit, coloresEtapas.fichas, coloresEtapas.comp, coloresEtapas.crono, coloresEtapas.presup],
+                        borderWidth: 2, borderColor: '#ffffff'
                     }]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    cutout: '65%',
+                    responsive: true, maintainAspectRatio: false, cutout: '65%',
                     plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, padding: 15 } },
+                        legend: { position: 'bottom', labels: { boxWidth: 10, padding: 10 } },
                         tooltip: { callbacks: { label: function(context) { return ' ' + context.raw + ' condominios al 100%'; } } }
                     }
                 }
             });
 
-            // 3. Gráfica Horizontal Apilada
+            // 3. Gráfica Horizontal Apilada - Actualizado con 5 variables (20% c/u)
             const valCrit = datos.map(d => (d.criticidad * 20).toFixed(1));
-            const valFichas = datos.map(d => (d.fichas * 30).toFixed(1));
-            const valComp = datos.map(d => (d.comparativos * 25).toFixed(1));
-            const valCrono = datos.map(d => (d.cronograma * 25).toFixed(1));
+            const valFichas = datos.map(d => (d.fichas * 20).toFixed(1));
+            const valComp = datos.map(d => (d.comparativos * 20).toFixed(1));
+            const valCrono = datos.map(d => (d.cronograma * 20).toFixed(1));
+            const valPresup = datos.map(d => (d.presupuesto * 20).toFixed(1));
 
             if (horizontalBarChartInstance) horizontalBarChartInstance.destroy();
             horizontalBarChartInstance = new Chart(document.getElementById('horizontalBarChart').getContext('2d'), {
@@ -323,9 +332,10 @@
                     labels: labels,
                     datasets: [
                         { label: 'Criticidad (Max 20%)', data: valCrit, backgroundColor: coloresEtapas.crit },
-                        { label: 'Fichas (Max 30%)', data: valFichas, backgroundColor: coloresEtapas.fichas },
-                        { label: 'Comparativos (Max 25%)', data: valComp, backgroundColor: coloresEtapas.comp },
-                        { label: 'Cronograma (Max 25%)', data: valCrono, backgroundColor: coloresEtapas.crono }
+                        { label: 'Fichas (Max 20%)', data: valFichas, backgroundColor: coloresEtapas.fichas },
+                        { label: 'Comparativos (Max 20%)', data: valComp, backgroundColor: coloresEtapas.comp },
+                        { label: 'Cronograma (Max 20%)', data: valCrono, backgroundColor: coloresEtapas.crono },
+                        { label: 'Presupuesto (Max 20%)', data: valPresup, backgroundColor: coloresEtapas.presup }
                     ]
                 },
                 options: {
