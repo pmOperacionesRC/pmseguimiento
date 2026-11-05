@@ -25,7 +25,7 @@ function dibujar(el, { filas, hojas, errores, A }) {
       <ol>
         <li>En la hoja, crea la pestaña «Historial» con las mismas columnas y una columna «Fecha» al inicio.</li>
         <li>Cada viernes, copia las filas de seguimiento al final de «Historial» (pegar solo valores) con la fecha del día.</li>
-        <li>Publica «Historial» en la web y pide a quien administra el tablero que la conecte (una sola vez).</li>
+        <li>Estando en la pestaña «Historial», copia el enlace del navegador y pide a quien administra el tablero que la conecte (una sola vez).</li>
       </ol></div>`;
     return;
   }

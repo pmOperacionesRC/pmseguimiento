@@ -1,10 +1,18 @@
-// Lee la hoja de Google publicada en la web y se la entrega al tablero.
+// Lee la hoja de Google y se la entrega al tablero.
 //   /api/hoja                  → pestaña de seguimiento (enlace en la variable CSV_URL)
 //   /api/hoja?nombre=historial → otra pestaña (enlace en CSV_HISTORIAL_URL; en general CSV_<NOMBRE>_URL)
 // El enlace se usa aquí, en el servidor: nunca aparece en la página.
+//
+// Dos formas de leer, según el enlace:
+//   Al instante → enlace normal de la hoja (…/spreadsheets/d/<ID>/edit#gid=<pestaña>).
+//                 Requiere compartir la hoja como «Cualquier persona con el enlace: Lector».
+//   Con retraso → enlace «Publicar en la web» (…/spreadsheets/d/e/…/pub?…output=csv). Google tarda unos 5 min.
+// Si la lectura al instante falla en la pestaña de seguimiento, se usa la versión publicada como respaldo.
 
-// Enlace actual de la pestaña de seguimiento: el tablero funciona aunque no se haya configurado CSV_URL.
-const ENLACE_POR_OMISION = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv';
+const POR_OMISION = {
+  alInstante: 'https://docs.google.com/spreadsheets/d/1o8DJnbzGgEhvObL3ZDt0LAOc3GnRcLn0FBnvStAWMEQ/edit#gid=0',
+  publicado: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv',
+};
 
 export function variableDe(nombre = '') {
   const n = String(nombre).trim().toLowerCase();
@@ -15,7 +23,15 @@ export function variableDe(nombre = '') {
 export function enlaceDe(nombre = '', env = process.env) {
   const v = variableDe(nombre);
   if (!v) return '';
-  return (env[v] || (v === 'CSV_URL' ? ENLACE_POR_OMISION : '')).trim();
+  return (env[v] || (v === 'CSV_URL' ? POR_OMISION.alInstante : '')).trim();
+}
+
+// Enlace normal de la hoja → descarga directa en CSV (al instante). Enlace publicado → se usa tal cual.
+export function aDescarga(url) {
+  const m = url.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/(?!e\/)([\w-]+)/);
+  if (!m) return { url, alInstante: false };
+  const gid = (url.match(/[#?&]gid=(\d+)/) || [])[1] || '0';
+  return { url: `https://docs.google.com/spreadsheets/d/${m[1]}/export?format=csv&gid=${gid}`, alInstante: true };
 }
 
 // Convierte el texto CSV en filas (respeta comillas y saltos de línea de Windows).
@@ -36,6 +52,18 @@ export function leerCSV(texto) {
   return filas;
 }
 
+// Descarga un enlace y devuelve sus filas, o lanza un error con un mensaje para el usuario.
+async function descargar({ url, alInstante }) {
+  const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10000) });
+  const texto = await r.text();
+  if (!r.ok || /^\s*</.test(texto)) {
+    throw new Error(alInstante
+      ? 'la hoja no está compartida como «Cualquier persona con el enlace: Lector»'
+      : 'la hoja no está publicada en la web: Archivo › Compartir › Publicar en la web');
+  }
+  return leerCSV(texto);
+}
+
 // La CDN de Vercel guarda la respuesta 60 s; el botón «Actualizar» la salta.
 const responder = (cuerpo, estado = 200, guardar = false) => Response.json(cuerpo, {
   status: estado,
@@ -49,12 +77,17 @@ export async function GET(request) {
   const url = enlaceDe(nombre);
   if (!url) return responder({ values: [], configurado: false, variable }, 200, true);
   if (!url.startsWith('https://docs.google.com/spreadsheets/')) return responder({ error: 'el enlace configurado para esta pestaña no es de Google Sheets' }, 500);
+
+  const fuente = aDescarga(url);
+  const ok = (values, alInstante, aviso) => responder({ values, alInstante, aviso, leido: new Date().toISOString(), configurado: true }, 200, true);
+  const motivo = e => e.name === 'TimeoutError' ? 'la hoja tardó más de 10 segundos en responder' : e.message;
   try {
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10000) });
-    const texto = await r.text();
-    if (!r.ok || /^\s*</.test(texto)) return responder({ error: 'la hoja no está publicada en la web: Archivo › Compartir › Publicar en la web' }, 502);
-    return responder({ values: leerCSV(texto), leido: new Date().toISOString(), configurado: true }, 200, true);
+    return ok(await descargar(fuente), fuente.alInstante);
   } catch (e) {
-    return responder({ error: e.name === 'TimeoutError' ? 'la hoja tardó más de 10 segundos en responder' : 'no se pudo leer la hoja: ' + e.message }, 502);
+    // Respaldo solo para la pestaña de seguimiento leída al instante: la versión publicada (con retraso).
+    if (!nombre && fuente.alInstante) {
+      try { return ok(await descargar({ url: POR_OMISION.publicado, alInstante: false }), false, motivo(e)); } catch { /* sigue al error original */ }
+    }
+    return responder({ error: motivo(e) }, 502);
   }
 }

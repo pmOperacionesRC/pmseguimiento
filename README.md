@@ -5,15 +5,24 @@ Tablero del **Programa de Análisis de Criticidad**. Para usarlo y alimentarlo: 
 ## Cómo está armado
 
 ```
-Asana ──integración oficial──▶ Google Sheets ──publicada en la web──▶ /api/hoja (Vercel) ◀── navegador
+Asana ──integración oficial──▶ Google Sheets ──descarga directa──▶ /api/hoja (Vercel) ◀── navegador
+                                      └── versión publicada (respaldo) ──┘
                                                                       ▲
                                         GitHub pmOperacionesRC/pmseguimiento (cada push publica)
 ```
 
-El tablero solo lee la hoja. `api/hoja.js` descarga la pestaña publicada en el servidor, así el enlace no aparece en la página, y la devuelve como filas. La CDN guarda la respuesta 60 s; el botón «Actualizar» la salta.
+El tablero solo lee la hoja. `api/hoja.js` la descarga en el servidor (el enlace no aparece en la página) y la devuelve como filas. La CDN guarda la respuesta 60 s; el botón «Actualizar» la salta.
 
 ```
-api/hoja.js                  Lee la hoja publicada (enlace por pestaña en variables de Vercel)
+Enlace en la variable                         Cómo se lee                  Retraso   Requisito
+…/spreadsheets/d/<ID>/edit#gid=<pestaña>      …/export?format=csv&gid=…    ninguno   Compartir: «Cualquier persona con el enlace: Lector»
+…/spreadsheets/d/e/…/pub?…output=csv          tal cual                     ~5 min    Archivo › Compartir › Publicar en la web
+```
+
+Si la lectura directa de la pestaña de seguimiento falla, se usa la versión publicada escrita en `api/hoja.js` y la respuesta trae `alInstante: false` y `aviso`; la página lo muestra («Con retraso de ~5 min»).
+
+```
+api/hoja.js                  Lee la hoja (al instante o publicada; enlace por pestaña en variables de Vercel)
 middleware.js                Usuario y contraseña opcionales (DASH_USER / DASH_PASS)
 public/index.html            Armazón de la página
 public/assets/
@@ -23,23 +32,23 @@ public/assets/
   nucleo/ui.js · datos.js · criterios.js
   secciones/                 Un bloque de pantalla por archivo + index.js (orden) + _plantilla.js
   tablero.css                Identidad RealCity (colores en :root, modo oscuro automático)
-test/                        24 pruebas con datos inventados (sin conexión a Google)
+test/                        27 pruebas con datos inventados (sin conexión a Google)
 ```
 
 ## Variables de Vercel
 
 ```
-CSV_URL             Enlace publicado de la pestaña de seguimiento. Sin ella se usa el enlace escrito en api/hoja.js
-CSV_HISTORIAL_URL   Enlace publicado de «Historial» (activa la tendencia)
+CSV_URL             Enlace de la pestaña de seguimiento. Sin ella se usa el escrito en api/hoja.js (al instante, gid=0)
+CSV_HISTORIAL_URL   Enlace de «Historial» (activa la tendencia): el del navegador estando en esa pestaña
 CSV_<NOMBRE>_URL    Cualquier otra pestaña, leída con /api/hoja?nombre=<nombre>
 DASH_USER, DASH_PASS  Opcional: pide usuario y contraseña en todo el sitio
 ```
 
-Enlace publicado: Hoja › Archivo › Compartir › Publicar en la web › pestaña › Valores separados por comas (.csv). Después de capturar o cambiar una variable: Deployments › Redeploy.
+Para leer al instante basta el enlace del navegador estando en la pestaña (lleva su `gid`). Después de capturar o cambiar una variable: Deployments › Redeploy.
 
 **Acceso de Dirección:** con la protección actual del proyecto («todo salvo dominios propios»), hasta `pmseguimiento.vercel.app` pide sesión de Vercel. Para que Dirección entre sin cuenta: Settings › Deployment Protection › protección estándar (solo vistas previas) y, si se quiere contraseña, `DASH_USER` / `DASH_PASS`.
 
-**Seguridad:** un enlace publicado en la web no tiene contraseña. Si se filtra, se despublica, se publica de nuevo (cambia el enlace) y se actualiza la variable. Al capturar `CSV_URL`, borra el enlace escrito en `api/hoja.js`.
+**Seguridad:** compartir «con el enlace» deja ver **toda la hoja** (todas sus pestañas) a quien tenga su identificador; publicar en la web expone solo la pestaña publicada. El identificador vive en el servidor y en este repositorio, que es **privado**: si el repositorio se vuelve público o el enlace se filtra, haz una copia de la hoja (identificador nuevo), cambia `CSV_URL` y quita el acceso por enlace a la hoja anterior. No pongas en la hoja datos sensibles (montos, contactos) mientras se lea así.
 
 ## Dónde cambiar qué
 
@@ -49,7 +58,7 @@ Enlace publicado: Hoja › Archivo › Compartir › Publicar en la web › pest
 | Cambiar una regla de cálculo              | `public/assets/logica.js` + `test/logica.test.js` |
 | Colores y tipografía                      | `public/assets/tablero.css` |
 | Agregar o quitar un bloque de pantalla    | `public/assets/secciones/` (ver abajo) |
-| Leer otra pestaña de la hoja              | Publicarla + variable `CSV_<NOMBRE>_URL` + `hojas: ['<nombre>']` en la sección |
+| Leer otra pestaña de la hoja              | Variable `CSV_<NOMBRE>_URL` con su enlace + `hojas: ['<nombre>']` en la sección |
 
 ## Agregar una sección
 
@@ -68,7 +77,7 @@ Enlace publicado: Hoja › Archivo › Compartir › Publicar en la web › pest
 ```bash
 npm install
 npx vercel dev   # http://localhost:3000 (sin variables usa el enlace escrito en api/hoja.js)
-npm test         # 24 pruebas
+npm test         # 27 pruebas
 ```
 
 Todo cambio de reglas se refleja en `docs/MANUAL.md` en el mismo commit.

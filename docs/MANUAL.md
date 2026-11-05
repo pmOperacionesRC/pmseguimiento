@@ -1,7 +1,7 @@
 # Manual del Tablero de Criticidad
 
 **RealCity México · Mantenimiento y Conservación · PMO**
-Versión 7.2 · octubre 2026 · Responsable: PM de Proyectos
+Versión 7.3 · noviembre 2026 · Responsable: PM de Proyectos
 
 Este manual es para quien usa y alimenta el tablero: Dirección y el PM. Lo técnico (código, publicación, variables) está en `README.md`. La pestaña **Guía** del tablero repite en corto las definiciones de este manual.
 
@@ -51,14 +51,16 @@ Pregunta de Dirección              → Dónde se responde
      │  la integración oficial de Asana copia sus datos a la hoja
      ▼
   HOJA DE GOOGLE «BD-Segumiento-PM»  ◀── el PM captura aquí
-     │  publicada en la web (Archivo › Compartir › Publicar en la web)
+     │  compartida como «Cualquier persona con el enlace: Lector»
      ▼
-  TABLERO  ── la lee cada 10 minutos o al pulsar «Actualizar»
+  TABLERO  ── la lee al instante: cada 10 minutos o al pulsar «Actualizar»
              nunca escribe en la hoja
+             respaldo: si no puede leerla, usa la versión publicada en la web (unos 5 min de retraso)
 ```
 
 - **La hoja es la única fuente.** Lo que no está en la hoja no existe para el tablero.
-- **Retraso normal:** entre editar la hoja y verlo en el tablero pasan unos minutos (lo que tarde Google en volver a publicar).
+- **Sin retraso:** un cambio en la hoja se ve al pulsar «Actualizar». Si el indicador del encabezado dice «Con retraso de ~5 min», el tablero está usando la versión publicada en la web porque no pudo leer la hoja directa (sección 8).
+- **Requisito:** la hoja debe estar compartida como **Cualquier persona con el enlace: Lector** (Compartir › Acceso general). Quien tenga el enlace puede ver todas sus pestañas; por eso el enlace solo vive en el servidor del tablero y nunca aparece en la página. Además, sigue publicada en la web como respaldo.
 - **Si la hoja no responde:** el tablero muestra la última lectura guardada en ese navegador, con un aviso amarillo y la hora de esa lectura.
 
 ---
@@ -128,7 +130,7 @@ Fecha | Activo PM | Condominio | Criticidad | Fichas Técnicas | Comparativos | 
 
 Una foto por fecha. Para borrar una foto equivocada, borra todas las filas de esa fecha.
 
-**Una sola vez:** publica «Historial» en la web (igual que la pestaña de seguimiento) y pide a quien administra el tablero que la conecte. Con dos fotos aparece la curva; con ocho, el pronóstico usa su ventana completa.
+**Una sola vez:** estando en la pestaña «Historial», copia el enlace del navegador y pide a quien administra el tablero que la conecte. Con dos fotos aparece la curva; con ocho, el pronóstico usa su ventana completa.
 
 ---
 
@@ -291,10 +293,12 @@ HOJA · pestaña de seguimiento     la que lee el tablero
 
 ```
 Lo que ves                                        Qué hacer
-Aviso «la hoja no está publicada en la web»       Archivo › Compartir › Publicar en la web; revisa que la
-                                                  pestaña siga publicada y avisa si cambió el enlace
+Indicador «Con retraso de ~5 min» y aviso          La hoja dejó de estar compartida: Compartir › Acceso general ›
+«no está compartida como Cualquier persona…»      «Cualquier persona con el enlace» › Lector
+Aviso «la hoja no está publicada en la web»       Además falla el respaldo: Archivo › Compartir › Publicar en la web
 Aviso amarillo «última lectura guardada»          La hoja no respondió; pulsa Actualizar en unos minutos
-La cifra no cambió tras editar la hoja            Espera unos minutos (Google vuelve a publicar) y pulsa Actualizar
+La cifra no cambió tras editar la hoja            Revisa el indicador: con «En vivo» basta pulsar Actualizar;
+                                                  con «Con retraso» espera unos 5 minutos
 Tendencia pide crear «Historial»                  Sección 3.3
 Calidad: «Entregable no coincide con los pesos»   Alguien cambió la fórmula o escribió a mano: restaura la fórmula
 Un criterio aparece como «falta»                  Se cambió el nombre de la columna: regrésalo al de 3.1
@@ -316,7 +320,8 @@ Publicación           Vercel, proyecto pmseguimiento            Quien administr
 **Al dejar el proyecto**
 
 ```
-☐ Hoja: quitar cualquier correo personal de «Compartir»
+☐ Hoja: quitar cualquier correo personal de «Compartir»; si el enlace pudo filtrarse, hacer una copia de la
+  hoja (cambia el identificador) y pedir que se actualice el tablero
 ☐ Asana: transferir la integración con Google Sheets a una cuenta de la empresa
 ☐ Claude: desconectar los conectores de Google, Vercel y GitHub de las cuentas de la empresa
 ☐ Navegador integrado de Claude: cerrar la sesión de Vercel de la empresa
@@ -343,4 +348,5 @@ v6    Pantalla dividida en secciones independientes
 v7    Lectura de la hoja publicada en la web (arquitectura acordada GitHub → Vercel + Google Sheets)
 v7.1  Botón «Criterios»
 v7.2  Código simplificado, manual sin términos de programación, integración solo con Asana
+v7.3  Lectura al instante de la hoja (botón «Actualizar» sin retraso); la versión publicada queda de respaldo
 ```

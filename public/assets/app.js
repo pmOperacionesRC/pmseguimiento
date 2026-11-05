@@ -8,8 +8,8 @@ import { leerHoja, guardarCache, leerCache } from './nucleo/datos.js';
 import { montarCriterios } from './nucleo/criterios.js';
 
 const ALCANCES = ['todos', 'activos', 'avance'];
-// origen: 'vivo' (hoja leída) · 'cache' (última lectura guardada) · 'error' (sin datos)
-const S = { D: null, hojas: {}, errores: {}, alcance: 'todos', criterios: ETAPAS.map(e => e.key), tab: CONFIG.pestanas[0].id, origen: null, leido: null, motivo: '' };
+// origen: 'vivo' (hoja al instante) · 'retraso' (versión publicada, ~5 min) · 'cache' (última lectura guardada) · 'error'
+const S = { D: null, hojas: {}, errores: {}, alcance: 'todos', criterios: ETAPAS.map(e => e.key), tab: CONFIG.pestanas[0].id, origen: null, leido: null, motivo: '', avisoVivo: '' };
 const HOJAS_EXTRA = [...new Set(SECCIONES.flatMap(s => s.hojas || []))];
 
 // Orden: criterios (recalcula avance) → alcance (filtra filas) → cifras.
@@ -53,7 +53,7 @@ async function cargar(fresco = false) {
   const btn = $('#btnActualizar'); btn.disabled = true;
   setFuente('cargando');
   let resp;
-  try { resp = await leerHoja('', fresco); S.origen = 'vivo'; S.motivo = ''; guardarCache(resp); }
+  try { resp = await leerHoja('', fresco); S.origen = resp.alInstante === false ? 'retraso' : 'vivo'; S.motivo = ''; S.avisoVivo = resp.aviso || ''; guardarCache(resp); }
   catch (err) {
     S.motivo = err.message || String(err);
     resp = leerCache();
@@ -72,8 +72,8 @@ async function cargar(fresco = false) {
 
 function setFuente(estado) {
   const el = $('#fuente');
-  el.className = 'src-pill ' + ({ cache: 'respaldo', vivo: 'vivo', error: 'error' }[estado] || '');
-  el.querySelector('span').textContent = { cargando: 'Leyendo hoja…', vivo: 'En vivo · Google Sheets', cache: 'Última lectura guardada', error: 'Sin datos' }[estado] || estado;
+  el.className = 'src-pill ' + ({ cache: 'respaldo', retraso: 'respaldo', vivo: 'vivo', error: 'error' }[estado] || '');
+  el.querySelector('span').textContent = { cargando: 'Leyendo hoja…', vivo: 'En vivo · Google Sheets', retraso: 'Con retraso de ~5 min', cache: 'Última lectura guardada', error: 'Sin datos' }[estado] || estado;
 }
 
 // ---------- Dibujo ----------
@@ -86,6 +86,9 @@ function render() {
   } else if (S.origen === 'error') {
     aviso.className = 'aviso error'; aviso.hidden = false;
     aviso.innerHTML = `<span>No hay datos para mostrar: ${esc(S.motivo)}.</span>`;
+  } else if (S.origen === 'retraso' && S.avisoVivo) {
+    aviso.className = 'aviso'; aviso.hidden = false;
+    aviso.innerHTML = `<span>No pude leer la hoja al instante (${esc(S.avisoVivo)}). Se muestra su versión publicada en la web: los cambios tardan unos 5 minutos en verse.</span>`;
   } else aviso.hidden = true;
   $('#corte').textContent = S.leido ? `Leído ${fmtFecha(S.leido)}, ${fmtHora(S.leido)}` : '';
 
