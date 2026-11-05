@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Tablero de Criticidad RealCity</title>
+<!-- Solo el armazón de la página: pestañas y secciones se generan desde assets/config.js y assets/secciones/index.js. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/tablero.css">
+<script type="module" src="assets/app.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="top-row">
+      <span class="brand">
+        <img id="logo" class="logo" alt="RealCity México" width="133" height="36">
+        <span id="logoTxt" class="logo-txt" hidden>REALCITY<small>MÉXICO</small></span>
+      </span>
+      <div class="source">
+        <span id="fuente" class="src-pill"><i></i><span>Conectando…</span></span>
+        <span id="corte"></span>
+        <button id="btnActualizar" class="btn" type="button">Actualizar</button>
+      </div>
+    </div>
+    <div>
+      <p class="eyebrow" id="eyebrow">Mantenimiento y Conservación · PMO</p>
+      <h1 id="titulo">Programa de Análisis de Criticidad</h1>
+    </div>
+  </header>
+
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <nav class="controls" aria-label="Vistas y filtros">
+    <div class="tabs" role="tablist" aria-label="Vistas" id="pestanas"></div>
+    <div class="filtros">
+      <div class="seg-wrap">
+        <span class="seg-label" id="lblAlcance">Alcance</span>
+        <div class="seg" role="radiogroup" aria-labelledby="lblAlcance">
+          <button type="button" role="radio" data-alcance="todos" aria-checked="true">Todos <span id="cTodos">–</span></button>
+          <button type="button" role="radio" data-alcance="activos" aria-checked="false">Frente activo <span id="cActivos">–</span></button>
+          <button type="button" role="radio" data-alcance="avance" aria-checked="false">Con avance <span id="cAvance">–</span></button>
+        </div>
+      </div>
+      <div class="seg-wrap crit-wrap">
+        <span class="seg-label" id="lblCriterios">Criterios</span>
+        <button type="button" id="btnCriterios" class="crit-btn" aria-haspopup="true" aria-expanded="false" aria-controls="menuCriterios" aria-describedby="lblCriterios"><span id="vCriterios">Todos</span></button>
+        <div id="menuCriterios" class="crit-menu" role="group" aria-labelledby="lblCriterios" hidden></div>
+      </div>
+    </div>
+  </nav>
+
+  <main id="vistas"></main>
+
+  <footer id="pie"></footer>
+</div>
+<div id="tip" class="tip" role="tooltip" hidden></div>
+
+</body>
+</html>

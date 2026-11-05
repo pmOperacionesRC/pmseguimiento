@@ -1,0 +1,19 @@
+{
+  "name": "tablero-criticidad-realcity",
+  "version": "7.2.0",
+  "private": true,
+  "description": "Tablero ejecutivo del Programa de Análisis de Criticidad (RealCity México). Vercel + hoja de Google publicada en la web.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.9.11"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}
