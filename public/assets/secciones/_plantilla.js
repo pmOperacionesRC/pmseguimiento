@@ -21,8 +21,12 @@ export default {
 
   // Obligatorio: se llama al cargar datos, al cambiar alcance o criterios y al pulsar «Actualizar».
   // ctx trae: CONFIG, D (hoja interpretada), todas (todas las filas), filas (filas del alcance elegido),
-  //           A (medidas: avance, embudo, cuello…; A.sel = índices de criterios elegidos, A.parcial = no son todos),
+  //           A (cifras: avance, entregados, funnel, cuello, enManos, aprobaciones…;
+  //              A.sel = posiciones de los criterios elegidos, A.parcial = no son todos),
   //           alcance, hojas (otras pestañas, filas crudas), errores (por pestaña), secciones, pestanas.
+  // Cada fila trae, entre otros: nombre, vals (0–1 por criterio), avance, estado, paso (siguiente paso:
+  //   etapa, nivel.hito, hace, aprobacion), diasLimite, complejidad, administrador, bloqueo.
+  // Si dibujas criterios, recorre A.funnel o A.sel (respetan el botón «Criterios»), no CONFIG.etapas.
   render(el, { A, filas }) {
     el.innerHTML = `<p class="note">${esc(filas.length)} condominios · avance ${pctTxt(A.avance, 1)}</p>`;
   },

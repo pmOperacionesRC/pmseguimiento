@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { TABLA } from './fixture.js';
+import { TABLA, POA } from './fixture.js';
 
 const dom = new JSDOM('<!doctype html><div id="tip" hidden></div>', { url: 'https://tablero.test/' });
 Object.assign(globalThis, { window: dom.window, document: dom.window.document, innerWidth: 1280, innerHeight: 900 });
@@ -13,8 +13,8 @@ const { SECCIONES } = await import('../public/assets/secciones/index.js');
 const { construir, filtrar, analizar, aplicarCriterios, indicesDe } = await import('../public/assets/logica.js');
 
 // Mismo orden que app.js › contexto(): criterios → alcance → análisis.
-const ctxDe = (alcance = 'todos', hojas = {}, claves = null) => {
-  const D = construir(TABLA, new Date(2026, 9, 12));
+const ctxDe = (alcance = 'todos', hojas = {}, claves = null, tabla = TABLA, hoy = new Date(2026, 9, 12)) => {
+  const D = construir(tabla, hoy);
   const sel = indicesDe(claves);
   const todas = aplicarCriterios(D.rows, sel);
   const filas = filtrar(todas, alcance);
@@ -40,10 +40,12 @@ const CASOS = [
   ...['todos', 'activos', 'avance'].map(a => [a, null]),
   ['todos', ['comparativos', 'presupuesto']],
   ['avance', ['presupuesto']],
+  ['todos', null, POA],
+  ['activos', ['criticidad'], POA],
 ];
-for (const [alcance, claves] of CASOS) {
-  test(`todas las secciones dibujan sin errores (alcance: ${alcance}, criterios: ${claves ? claves.join('+') : 'todos'})`, () => {
-    const ctx = ctxDe(alcance, { [CONFIG.hojaHistorial]: HIST }, claves);
+for (const [alcance, claves, tabla] of CASOS) {
+  test(`todas las secciones dibujan sin errores (hoja: ${tabla ? 'POA' : 'básica'}, alcance: ${alcance}, criterios: ${claves ? claves.join('+') : 'todos'})`, () => {
+    const ctx = tabla ? ctxDe(alcance, {}, claves, tabla, new Date(2026, 10, 6)) : ctxDe(alcance, { [CONFIG.hojaHistorial]: HIST }, claves);
     for (const s of SECCIONES) {
       const el = document.createElement('div');
       document.body.appendChild(el);
@@ -61,9 +63,52 @@ test('el veredicto y la banda de cifras reflejan la hoja', () => {
   const el = document.createElement('div');
   SECCIONES.find(s => s.id === 'cifras').render(el, ctx);
   assert.match(el.textContent, /33\.5%/);                       // 2.68 / 8 del fixture
-  assert.match(el.textContent, /1\s*de 8/);
+  assert.match(el.textContent, /Planes aprobados\s*1\s*de 8/);
+  assert.match(el.textContent, /Cuello de botella\s*Comparativos\s*4 condominios con criticidad lista esperan aquí · lo lleva Administrador/);
   SECCIONES.find(s => s.id === 'veredicto').render(el, ctx);
-  assert.match(el.textContent, /De 8 condominios del programa, 1 tiene entregable terminado/);
+  assert.match(el.textContent, /De 8 condominios del programa, 1 tiene su plan aprobado; el avance ponderado es 33\.5%/);
+  assert.match(el.textContent, /El mayor atasco está en comparativos \(Administrador\): 4 condominios esperan con criticidad lista/);
+});
+
+test('Dirección ve primero lo que espera su aprobación, ordenado por fecha límite', () => {
+  const ctx = ctxDe('todos', {}, null, POA, new Date(2026, 10, 6));
+  const el = document.createElement('div');
+  SECCIONES.find(s => s.id === 'veredicto').render(el, ctx);
+  assert.match(el.textContent, /3 esperan una aprobación: 1 de Dirección de Operaciones, 1 de la mesa directiva y 1 de las gerencias/);
+  assert.match(el.textContent, /La fecha límite más próxima es la de Plaza Oeste \(faltan 7 días\)/);
+  SECCIONES.find(s => s.id === 'decisiones').render(el, ctx);
+  const grupos = [...el.querySelectorAll('.att-group h3')].map(h => h.textContent.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(grupos.slice(0, 3), [
+    'Dirección de Operaciones Validación del análisis 1',
+    'Mesa directiva Decisión sobre comparativos 1',
+    'Gerencias contable y de operaciones Aprobación del presupuesto 1',
+  ]);
+  assert.match(el.textContent, /Torre Norte · Admin Uno\s*Criticidad · faltan 14 días/);
+  SECCIONES.find(s => s.id === 'cifras').render(el, ctx);
+  assert.match(el.textContent, /En manos de\s*5 condominios con trabajo abierto/);
+});
+
+test('Detalle muestra siguiente paso, quién lo hace, fecha límite y complejidad', () => {
+  const ctx = ctxDe('todos', {}, null, POA, new Date(2026, 10, 6));
+  const el = document.createElement('div');
+  const det = SECCIONES.find(s => s.id === 'detalle');
+  det.montar(el, ctx); det.render(el, ctx);
+  const titulos = [...el.querySelectorAll('th')].map(t => t.textContent);
+  ['ID', 'Siguiente paso', 'Lo hace', 'Fecha límite', 'Complejidad', 'Administrador'].forEach(t => assert.ok(titulos.includes(t), `falta la columna ${t}`));
+  const primera = el.querySelector('tbody tr').textContent;
+  assert.match(primera, /Plaza Oeste/);                                  // orden inicial: fecha límite más próxima
+  assert.match(primera, /Criticidad: Ruta crítica/);
+  assert.equal(el.querySelector('.filtro-comp').hidden, false);
+});
+
+test('la Guía muestra la escala de cada criterio desde la configuración', () => {
+  const ctx = ctxDe();
+  const el = document.createElement('div');
+  SECCIONES.find(s => s.id === 'guia').render(el, ctx);
+  assert.equal(el.querySelectorAll('.escala').length, CONFIG.etapas.length);
+  assert.equal(el.querySelectorAll('.escala tr.es-aprob').length, 3);   // tres puertas de aprobación
+  assert.match(el.textContent, /Decisión de la mesa directiva/);
+  assert.ok(!/Vencido|Atrasado/.test(el.textContent), 'con estados de tiempo apagados, no se listan');
 });
 
 test('el botón «Criterios» reponderá cifras y veredicto con los criterios elegidos', () => {

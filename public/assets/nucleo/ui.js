@@ -1,16 +1,35 @@
 // Utilidades de pantalla compartidas por todas las secciones.
 // No toca el DOM al importarse: todo se resuelve cuando se llama.
-import { ETAPAS, K, ESTADOS } from '../logica.js';
+import { ACTORES } from '../config.js';
+import { ETAPAS, ESTADOS, nivelAlcanzado } from '../logica.js';
 
 export const $ = s => document.querySelector(s);
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const fmtFecha = d => d ? d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 export const fmtHora = d => d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
 export const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+export const unir = l => l.length > 1 ? `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}` : (l[0] || '');
 export const corto = n => n.replace(/^residencial\s+/i, 'Res. ').replace(/^parque\s+/i, 'Pq. ');
-export const etapaActualTxt = r => r.actual >= K ? 'Entregado' : ETAPAS[r.actual].label;
 export const chip = k => { const e = ESTADOS[k]; return `<span class="chip sev-${e.sev}"><i></i>${e.label}</span>`; };
-export const muestra = i => `var(--s${i + 1})`;          // color de la etapa i (rampa de marca)
+export const muestra = i => `var(--s${i + 1})`;          // color del criterio i (rampa de marca)
+
+// Quién decide en las puertas de aprobación (se resaltan para que Dirección las vea primero).
+const APROBADORES = new Set([ACTORES.dirOps, ACTORES.mesa, ACTORES.gerencias]);
+/** Etiqueta de quién hace o decide algo. Las de aprobadores van resaltadas. */
+export const actorTag = actor => actor ? `<span class="tag-actor${APROBADORES.has(actor) ? ' aprueba' : ''}">${esc(actor)}</span>` : '';
+
+/** Siguiente paso de un condominio en texto: «Comparativos: Matriz llena». */
+export const pasoTxt = r => r.paso ? `${r.paso.etapa.label}: ${r.paso.nivel.hito}` : 'Plan aprobado';
+
+/** Nombre del hito alcanzado por el criterio i con valor v («Ruta crítica», «Sin iniciar»…). */
+export const hitoTxt = (i, v) => (v > 0 ? (nivelAlcanzado(ETAPAS[i], v) || { hito: 'Iniciado' }).hito : 'Sin iniciar');
+
+/** Días a la fecha límite, sin juicio de color: «faltan 12 días», «hoy», «pasó hace 3 días». */
+export function diasTxt(d) {
+  if (d == null) return '';
+  if (d === 0) return 'fecha límite hoy';
+  return d > 0 ? `faltan ${plural(d, 'día', 'días')}` : `pasó hace ${plural(-d, 'día', 'días')}`;
+}
 
 export const store = {
   get(k) { try { return localStorage.getItem('rc-tablero-' + k); } catch (e) { return null; } },

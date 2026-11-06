@@ -1,8 +1,9 @@
-// Pruebas de las medidas del tablero (docs/MANUAL.md §4). Ejecuta: npm test
+// Pruebas de las reglas del tablero (docs/MANUAL.md, sección 4). Ejecuta: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios } from '../public/assets/logica.js';
-import { TABLA } from './fixture.js';
+import { CONFIG, ACTORES } from '../public/assets/config.js';
+import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe } from '../public/assets/logica.js';
+import { TABLA, POA } from './fixture.js';
 
 const HOY = new Date(2026, 9, 10);
 const cerca = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg}: ${a} ≠ ${b}`);
@@ -19,7 +20,7 @@ test('parsePct, parseBool y parseDate', () => {
   assert.equal(parseDate('10/10/2026').getMonth(), 9);
 });
 
-test('avance = columna Entregable de la hoja; embudo de 5 etapas y cuello de botella', () => {
+test('avance = columna Entregable; espera y cuello con los requisitos reales (Fichas en paralelo)', () => {
   const { rows } = construir(TABLA, HOY);
   const A = analizar(rows);
   assert.equal(A.n, 8);
@@ -28,8 +29,11 @@ test('avance = columna Entregable de la hoja; embudo de 5 etapas y cuello de bot
   rows.forEach(r => cerca(r.totalHoja, r.avanceCalc, `pesos = fórmula de la hoja (${r.nombre})`));
   const f = Object.fromEntries(A.funnel.map(x => [x.etapa.key, x]));
   assert.deepEqual([f.criticidad.completo, f.fichas.completo, f.comparativos.completo, f.cronograma.completo, f.presupuesto.completo], [5, 3, 1, 2, 1]);
-  assert.deepEqual([f.fichas.espera, f.comparativos.espera, f.cronograma.espera, f.presupuesto.espera], [2, 2, 0, 1]);
-  assert.equal(A.cuello.etapa.key, 'fichas');   // empate 2–2: gana la etapa más temprana
+  // Criticidad y Fichas no tienen requisitos (null). Comparativos espera a Criticidad: A, B, C y D.
+  // Cronograma espera a Fichas: B. Presupuesto espera a Comparativos y Cronograma: nadie.
+  assert.deepEqual([f.criticidad.espera, f.fichas.espera, f.comparativos.espera, f.cronograma.espera, f.presupuesto.espera], [null, null, 4, 1, 0]);
+  assert.equal(A.cuello.etapa.key, 'comparativos');
+  assert.deepEqual(A.cuello.requisitos, ['Criticidad']);
   assert.equal(A.sinSalida, null);
 });
 
@@ -40,7 +44,16 @@ test('estados sin fechas', () => {
   assert.equal(filtrar(rows, 'avance').length, 5);
 });
 
-test('puntualidad con fechas y plazo estándar de 90 días', () => {
+test('estados de tiempo apagados: las fechas de compromiso no generan semáforo', () => {
+  const t = [['Condominio', 'Activo PM', 'Criticidad', 'Entregable', 'Fecha compromiso'], ['Pasado', 'TRUE', '50%', '13%', '30/09/2026']];
+  const { rows } = construir(t, HOY);
+  assert.equal(CONFIG.estadosDeTiempo, false);
+  assert.equal(rows[0].estado, 'en_curso');
+  assert.equal(rows[0].compromiso, null);
+});
+
+test('puntualidad con fechas y plazo estándar de 90 días (estados de tiempo encendidos)', () => {
+  CONFIG.estadosDeTiempo = true;
   const t = [['Condominio', 'Activo PM', 'Criticidad', 'Fichas Técnicas', 'Comparativos', 'Cronograma', 'Entregable', 'Fecha inicio', 'Fecha compromiso'],
     ['Atrasado', 'TRUE', '100%', '50%', '0%', '0%', '0%', '01/09/2026', '31/10/2026'],
     ['Vencido', 'TRUE', '100%', '100%', '100%', '100%', '0%', '01/09/2026', '30/09/2026'],
@@ -51,12 +64,14 @@ test('puntualidad con fechas y plazo estándar de 90 días', () => {
   assert.equal(rows[2].provisional, true);
   assert.equal(rows[2].compromiso.toDateString(), new Date(2026, 9, 1 + 90).toDateString());
   assert.equal(rows[2].estado, 'en_tiempo');
+  CONFIG.estadosDeTiempo = false;
 });
 
-test('calidad de datos detecta secuencia, vacíos y activo sin clasificar', () => {
+test('calidad de datos: escala, vacíos y activo sin clasificar; el avance en paralelo no es error', () => {
   const D = construir(TABLA, HOY);
   const por = Object.fromEntries(revisarCalidad(D).map(i => [i.titulo, i.afectados]));
-  assert.equal(por['Avance fuera de secuencia'].length, 2);
+  assert.equal(por['Avance sin su requisito'], undefined);     // Fichas antes que Criticidad ya no se marca
+  assert.deepEqual(por['Porcentaje fuera de la escala'], ['Condominio A: Presupuesto 50% (niveles: 20 · 40 · 60 · 80 · 100%)']);
   assert.deepEqual(por['"Activo PM" vacío'], ['Condominio F']);
   assert.deepEqual(por['Porcentajes vacíos'], ['Condominio G (Criticidad)']);
 });
@@ -107,6 +122,76 @@ test('criterios: selección parcial reponderá avance y cierre sin tocar estados
   assert.equal(A.parcial, true);
   assert.equal(A.entregados, 1);                                                  // solo H tiene ambos al 100%
   cerca(A.funnel.reduce((s, f) => s + f.aporte, 0), A.avance, 'aportes suman el avance');
-  assert.equal(A.cuello.etapa.key, 'comparativos');                               // B y C esperan con fichas cerradas
+  assert.equal(A.cuello.etapa.key, 'comparativos');                               // A, B, C y D tienen Criticidad al 100%
   assert.equal(filtrar(rows, 'avance').length, 3);                                // A, C, H tienen avance en esos criterios
+});
+
+// ---------- Plan Operativo Anual: hitos, siguiente paso, aprobaciones y reglas nuevas ----------
+const HOY_POA = new Date(2026, 10, 6);
+
+test('siguiente paso: hito, quién lo hace y puertas de aprobación', () => {
+  const { rows } = construir(POA, HOY_POA);
+  const paso = r => r.paso && [r.paso.etapa.key, r.paso.nivel.hito, r.paso.hace, r.paso.aprobacion];
+  assert.deepEqual(rows.map(paso), [
+    ['criticidad', 'Validado y enviado', ACTORES.dirOps, true],
+    ['comparativos', 'Decisión de la mesa directiva', ACTORES.mesa, true],
+    ['presupuesto', 'Aprobado por gerencias', ACTORES.gerencias, true],
+    ['criticidad', 'Ruta crítica', ACTORES.pm, false],
+    ['criticidad', 'Diagnóstico disponible', ACTORES.pm, false],
+  ]);
+  assert.deepEqual(rows[0].paso.paralelos, ['Fichas técnicas']);   // Fichas avanza junto a la ruta principal
+  assert.deepEqual(rows.map(r => r.estado), ['en_aprobacion', 'en_aprobacion', 'en_aprobacion', 'en_curso', 'por_iniciar']);
+  assert.equal(siguientePaso([1, 1, 1, 1, 1]), null);              // plan aprobado
+  // Con la ruta principal detenida, el paso es un criterio paralelo
+  assert.equal(siguientePaso([1, 0.5, 1, 0, 0]).etapa.key, 'fichas');
+});
+
+test('fecha límite, complejidad y vigencia del análisis', () => {
+  const { rows } = construir(POA, HOY_POA);
+  assert.deepEqual(rows.map(r => r.diasLimite), [14, 32, null, 7, null]);   // asamblea − 7 días
+  assert.deepEqual(rows.map(r => r.complejidad), ['Baja', 'Media', 'Alta', null, null]);
+  assert.deepEqual(rows.map(r => r.analisisVencido), [false, true, false, false, false]);
+  assert.deepEqual([complejidadDe(5), complejidadDe(6), complejidadDe(15), complejidadDe(16)], ['Baja', 'Media', 'Media', 'Alta']);
+});
+
+test('aprobaciones pendientes y «en manos de», ordenadas por fecha límite', () => {
+  const { rows } = construir(POA, HOY_POA);
+  const A = analizar(rows);
+  const nombres = m => Object.fromEntries([...m].map(([k, l]) => [k, l.map(r => r.nombre)]));
+  assert.deepEqual(nombres(A.aprobaciones), {
+    [ACTORES.dirOps]: ['Torre Norte'], [ACTORES.mesa]: ['Parque Sur'], [ACTORES.gerencias]: ['Residencial Este'],
+  });
+  assert.deepEqual(nombres(A.enManos)[ACTORES.pm], ['Plaza Oeste', 'Jardines']);   // 7 días antes que sin fecha
+  assert.equal(A.abiertos, 5);
+});
+
+test('calidad: requisito no cumplido, fuera de escala, análisis vencido e ID repetido', () => {
+  const por = Object.fromEntries(revisarCalidad(construir(POA, HOY_POA)).map(i => [i.titulo, i]));
+  assert.deepEqual(por['Avance sin su requisito'].afectados, ['Plaza Oeste: Comparativos 20% requiere Criticidad ≥ 100% (tiene 50%)']);
+  assert.equal(por['Avance sin su requisito'].sev, 'serious');
+  assert.deepEqual(por['Porcentaje fuera de la escala'].afectados, ['Plaza Oeste: Presupuesto 30% (niveles: 20 · 40 · 60 · 80 · 100%)']);
+  assert.equal(por['Análisis de criticidad de más de 12 meses'].afectados.length, 1);
+  assert.match(por['Análisis de criticidad de más de 12 meses'].afectados[0], /^Parque Sur: último análisis/);
+  assert.deepEqual(por['ID repetido'].afectados, ['RC-004']);
+  assert.equal(por['Frente activo sin fechas'], undefined);    // regla de tiempo apagada
+});
+
+test('cada nivel de la configuración está completo y en orden', () => {
+  for (const e of CONFIG.etapas) {
+    assert.ok(e.niveles.length >= 2, `${e.label}: faltan niveles`);
+    assert.equal(e.niveles.at(-1).valor, 1, `${e.label}: el último nivel debe ser 100%`);
+    e.niveles.forEach((n, j) => {
+      assert.ok(n.hito && n.hace && n.registra && n.evidencia, `${e.label} ${n.valor}: falta hito, hace, registra o evidencia`);
+      if (j) assert.ok(n.valor > e.niveles[j - 1].valor, `${e.label}: niveles fuera de orden`);
+      if (n.aprobacion) assert.equal(n.registra, ACTORES.pm, `${e.label}: las aprobaciones las documenta el PM`);
+      Object.keys(n.requiere || {}).forEach(k => assert.ok(CONFIG.etapas.some(x => x.key === k), `${e.label}: requiere un criterio inexistente (${k})`));
+    });
+    (e.depende || []).forEach(k => assert.ok(CONFIG.etapas.some(x => x.key === k), `${e.label}: depende de un criterio inexistente (${k})`));
+  }
+});
+
+test('«Entregable» redondeado por la hoja (12.5% → 13%) no se marca como diferencia', () => {
+  const t = [['Condominio', 'Criticidad', 'Entregable'], ['Redondeo', '50%', '13%'], ['A mano', '50%', '14%']];
+  const i = revisarCalidad(construir(t, HOY)).find(x => x.titulo.includes('no coincide'));
+  assert.deepEqual(i.afectados, ['A mano: hoja 14% · pesos 13%']);
 });

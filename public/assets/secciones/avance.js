@@ -1,6 +1,7 @@
-// Avance por condominio: barra segmentada por etapa (ancho = peso × % de cada etapa).
+// Avance por condominio: barra segmentada por criterio (ancho = peso × % de cada criterio).
+// El tooltip muestra el hito alcanzado en cada criterio y el siguiente paso (quién lo hace).
 import { ETAPAS, ESTADOS, pctTxt } from '../logica.js';
-import { esc, fmtFecha, plural, corto, muestra, enlazarTips } from '../nucleo/ui.js';
+import { esc, fmtFecha, plural, corto, muestra, enlazarTips, hitoTxt, pasoTxt, diasTxt } from '../nucleo/ui.js';
 
 let ultimo = null;   // filas del último render, para el tooltip
 let parcial = false; // ¿hay criterios fuera de la selección? (botón «Criterios»)
@@ -9,17 +10,19 @@ export default {
   id: 'avance',
   pestana: 'resumen',
   titulo: 'Avance por condominio',
-  descripcion: 'Cada barra es el avance ponderado; sus tramos muestran qué etapas están hechas. Pasa el cursor para ver el desglose.',
+  descripcion: 'Cada barra es el avance ponderado; sus tramos muestran qué criterios están hechos. Pasa el cursor para ver el hito de cada criterio y el siguiente paso.',
 
   montar(el) {
-    el.innerHTML = '<ul class="legend" aria-label="Etapas"></ul><div class="ranking"></div>';
+    el.innerHTML = '<ul class="legend" aria-label="Criterios"></ul><div class="ranking"></div>';
     enlazarTips(el.querySelector('.ranking'), clave => {
       const r = ultimo && ultimo.find(x => x.id === +clave);
       if (!r) return '';
       const extra = [];
+      if (r.paso) extra.push(`<tr><td>Siguiente paso</td><td>${esc(pasoTxt(r))} · ${esc(r.paso.hace)}</td></tr>`);
+      if (r.fechaLimite) extra.push(`<tr><td>Fecha límite</td><td>${esc(fmtFecha(r.fechaLimite))} (${diasTxt(r.diasLimite)})</td></tr>`);
       if (r.compromiso) extra.push(`<tr><td>Compromiso${r.provisional ? ' (estándar)' : ''}</td><td>${esc(fmtFecha(r.compromiso))}</td></tr>`);
       if (r.desv != null) extra.push(`<tr><td>Desv. vs plan</td><td>${(r.desv * 100).toFixed(0)} pp</td></tr>`);
-      return `<b>${esc(r.nombre)}</b><table>${ETAPAS.map((e, i) => `<tr><td><span class="sw" style="background:${muestra(i)}"></span>${esc(e.label)}</td><td>${r.etapas[i] === null ? 'vacío' : pctTxt(r.vals[i])}</td></tr>`).join('')}
+      return `<b>${esc(r.nombre)}</b><table>${ETAPAS.map((e, i) => `<tr><td><span class="sw" style="background:${muestra(i)}"></span>${esc(e.label)}</td><td>${r.etapas[i] === null ? 'vacío' : `${pctTxt(r.vals[i])} · ${esc(hitoTxt(i, r.vals[i]))}`}</td></tr>`).join('')}
         <tr><td>${parcial ? 'Avance (criterios elegidos)' : 'Avance ponderado'}</td><td>${pctTxt(r.avance, 1)}</td></tr><tr><td>Estado</td><td>${ESTADOS[r.estado].label}</td></tr>${extra.join('')}</table>`;
     });
   },

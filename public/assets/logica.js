@@ -1,39 +1,54 @@
-// Cálculos del tablero: interpreta la hoja y obtiene cifras, estados y revisiones de calidad.
-// No dibuja nada; lo usan la pantalla y las pruebas. Cada regla está explicada en docs/MANUAL.md.
+// Cálculos del tablero: interpreta la hoja y obtiene cifras, estados, siguiente paso y revisiones de calidad.
+// No dibuja nada; lo usan la pantalla y las pruebas. Cada regla está explicada en docs/MANUAL.md (sección 4).
 import { CONFIG } from './config.js';
 
 const ETAPAS = CONFIG.etapas;
 const K = ETAPAS.length;
 const PESO_TOTAL = ETAPAS.reduce((a, e) => a + (+e.peso || 0), 0) || 1;
 const PESOS_IGUALES = ETAPAS.every(e => e.peso === ETAPAS[0].peso);
-const TODOS = ETAPAS.map((_, i) => i);   // índices de todas las etapas, en el orden de la hoja
+const TODOS = ETAPAS.map((_, i) => i);                              // posiciones de todos los criterios
+const POS = Object.fromEntries(ETAPAS.map((e, i) => [e.key, i]));   // clave del criterio → posición
+const EPS = 1e-6;                                                   // tolerancia para comparar porcentajes
+const DIA = 864e5;
 
+// Columnas que reconoce la hoja además de los criterios. Las opcionales se activan solas al existir.
+// soloConTiempo: solo se usan (y se piden) con los estados de tiempo encendidos.
 const COLS = {
-  activo:      { label: 'Activo PM',        alias: ['activo pm', 'activo', 'frente activo'], requerida: false },
-  nombre:      { label: 'Condominio',       alias: ['condominio', 'nombre', 'inmueble'], requerida: true },
-  inicio:      { label: 'Fecha inicio',     alias: ['fecha inicio', 'fecha de inicio', 'inicio'], requerida: false },
-  compromiso:  { label: 'Fecha compromiso', alias: ['fecha compromiso', 'compromiso', 'fecha entrega', 'fecha de entrega', 'fecha limite'], requerida: false },
-  responsable: { label: 'Responsable',      alias: ['responsable', 'encargado', 'owner'], requerida: false },
-  bloqueo:     { label: 'Bloqueo',          alias: ['bloqueo', 'bloqueos', 'impedimento'], requerida: false },
-  siguiente:   { label: 'Siguiente acción',  alias: ['siguiente accion', 'proxima accion', 'siguiente paso'], requerida: false },
+  id:            { label: 'ID',                       alias: ['id', 'clave', 'folio'] },
+  activo:        { label: 'Activo PM',                alias: ['activo pm', 'activo', 'frente activo'] },
+  nombre:        { label: 'Condominio',               alias: ['condominio', 'nombre', 'inmueble'], requerida: true },
+  administrador: { label: 'Administrador',            alias: ['administrador', 'administradora', 'admin'] },
+  asamblea:      { label: 'Fecha asamblea',           alias: ['fecha asamblea', 'fecha de asamblea', 'asamblea'] },
+  actividades:   { label: 'Actividades ruta crítica', alias: ['actividades ruta critica', 'actividades de la ruta critica', 'actividades'] },
+  ultimoAC:      { label: 'Ultimo AC',                alias: ['ultimo ac', 'fecha ultimo ac', 'ultimo analisis de criticidad'] },
+  responsable:   { label: 'Responsable',              alias: ['responsable', 'encargado', 'owner'] },
+  bloqueo:       { label: 'Bloqueo',                  alias: ['bloqueo', 'bloqueos', 'impedimento'] },
+  siguiente:     { label: 'Siguiente acción',          alias: ['siguiente accion', 'proxima accion'] },
+  inicio:        { label: 'Fecha inicio',             alias: ['fecha inicio', 'fecha de inicio', 'inicio'], soloConTiempo: true },
+  compromiso:    { label: 'Fecha compromiso',         alias: ['fecha compromiso', 'compromiso', 'fecha entrega', 'fecha de entrega'], soloConTiempo: true },
 };
 
+// Estados de cada condominio. tiempo: true = solo existen con CONFIG.estadosDeTiempo encendido.
 const ESTADOS = {
-  vencido:        { label: 'Vencido',        sev: 'crit',    rank: 0, regla: () => 'Pasó su fecha compromiso y el entregable no está al 100%.' },
-  atrasado:       { label: 'Atrasado',       sev: 'crit',    rank: 1, regla: u => `Avance real más de ${-u.atraso * 100} pp por debajo del avance planeado.` },
-  en_riesgo:      { label: 'En riesgo',      sev: 'serious', rank: 2, regla: u => `Entre ${-u.riesgo * 100} y ${-u.atraso * 100} pp por debajo del plan.` },
-  en_espera:      { label: 'En espera',      sev: 'warn',    rank: 3, regla: () => 'Fuera del frente activo, con trabajo iniciado.' },
-  en_curso:       { label: 'En curso',       sev: 'info',    rank: 4, regla: () => 'Frente activo con avance, sin fechas para medir puntualidad.' },
-  por_iniciar:    { label: 'Por iniciar',    sev: 'info',    rank: 5, regla: () => 'Frente activo en 0%.' },
-  en_tiempo:      { label: 'En tiempo',      sev: 'good',    rank: 6, regla: u => `A menos de ${-u.riesgo * 100} pp del plan, o adelantado.` },
-  entregado:      { label: 'Entregado',      sev: 'good',    rank: 7, regla: () => 'Todas las etapas al 100%.' },
-  backlog:        { label: 'Sin iniciar',    sev: 'neutral', rank: 8, regla: () => 'Fuera del frente activo y sin avance.' },
-  sin_clasificar: { label: 'Sin clasificar', sev: 'neutral', rank: 9, regla: () => '"Activo PM" vacío: no entra en ningún filtro de frente.' },
+  vencido:        { label: 'Vencido',              sev: 'crit',    rank: 0,  tiempo: true, regla: () => 'Pasó su fecha compromiso y el plan no está aprobado.' },
+  atrasado:       { label: 'Atrasado',             sev: 'crit',    rank: 1,  tiempo: true, regla: u => `Avance real más de ${-u.atraso * 100} pp por debajo del avance planeado.` },
+  en_riesgo:      { label: 'En riesgo',            sev: 'serious', rank: 2,  tiempo: true, regla: u => `Entre ${-u.riesgo * 100} y ${-u.atraso * 100} pp por debajo del plan.` },
+  en_aprobacion:  { label: 'Esperando aprobación', sev: 'serious', rank: 3,  regla: () => 'Su siguiente hito es una aprobación: Dirección de Operaciones, mesa directiva o gerencias.' },
+  en_espera:      { label: 'En espera',            sev: 'warn',    rank: 4,  regla: () => 'Fuera del frente activo, con trabajo iniciado.' },
+  en_curso:       { label: 'En curso',             sev: 'info',    rank: 5,  regla: () => 'Frente activo con avance.' },
+  por_iniciar:    { label: 'Por iniciar',          sev: 'info',    rank: 6,  regla: () => 'Frente activo en 0%.' },
+  en_tiempo:      { label: 'En tiempo',            sev: 'good',    rank: 7,  tiempo: true, regla: u => `A menos de ${-u.riesgo * 100} pp del plan, o adelantado.` },
+  entregado:      { label: 'Plan aprobado',        sev: 'good',    rank: 8,  regla: () => 'Los 5 criterios al 100%: presupuesto aprobado por PM y gerencias.' },
+  backlog:        { label: 'Sin iniciar',          sev: 'neutral', rank: 9,  regla: () => 'Fuera del frente activo y sin avance.' },
+  sin_clasificar: { label: 'Sin clasificar',       sev: 'neutral', rank: 10, regla: () => '"Activo PM" vacío: no entra en ningún filtro de frente.' },
 };
 
 const clamp01 = v => Math.max(0, Math.min(1, v));
-function norm(s) { return String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
+function norm(s) { return String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); }
 
+// ---------- Lectura de celdas ----------
+
+/** Porcentaje de una celda → número entre 0 y 1 ("80%", "0.8", "80", 80). Vacío o inválido → null. */
 function parsePct(v) {
   if (v === null || v === undefined) return null;
   if (typeof v === 'number') return isNaN(v) ? null : clamp01(v > 1 ? v / 100 : v);
@@ -44,6 +59,7 @@ function parsePct(v) {
   return clamp01(s.endsWith('%') ? n / 100 : (n > 1 ? n / 100 : n));
 }
 
+/** TRUE/FALSE de una celda (acepta verdadero, sí, x…). Vacío o no reconocido → null. */
 function parseBool(v) {
   if (v === true || v === false) return v;
   const s = norm(v);
@@ -54,6 +70,8 @@ function parseBool(v) {
 }
 
 function mkDate(y, m, d) { const dt = new Date(y, m - 1, d); return dt.getMonth() === m - 1 ? dt : null; }
+
+/** Fecha de una celda: AAAA-MM-DD, DD/MM/AAAA (o MM/DD según CONFIG) y «9 de abril 2026». Inválida → null. */
 function parseDate(v) {
   if (!v) return null;
   if (v instanceof Date) return isNaN(v) ? null : v;
@@ -67,6 +85,8 @@ function parseDate(v) {
   return null;
 }
 
+const soloFecha = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
 function mapearColumnas(header) {
   const h = header.map(norm);
   const find = aliases => { for (const a of aliases) { const i = h.indexOf(norm(a)); if (i >= 0) return i; } return -1; };
@@ -77,9 +97,52 @@ function mapearColumnas(header) {
   return idx;
 }
 
+// ---------- Hitos, siguiente paso y complejidad ----------
+
+/** Hito alcanzado por un criterio con valor v: el nivel más alto con valor ≤ v, o null si no llega al primero. */
+function nivelAlcanzado(etapa, v) {
+  return [...(etapa.niveles || [])].reverse().find(n => v + EPS >= n.valor) || null;
+}
+
+/** Siguiente hito de un criterio con valor v: el primer nivel con valor > v, o null si ya está al 100%. */
+function nivelSiguiente(etapa, v) {
+  if (v + EPS >= 1) return null;
+  return (etapa.niveles || []).find(n => n.valor > v + EPS) || { valor: 1, hito: 'Completar', hace: etapa.responsable, registra: etapa.responsable };
+}
+
+/** ¿Puede avanzar el criterio i? Sí, si no está al 100% y todos sus requisitos («depende») lo están. */
+const disponible = (vals, i) => vals[i] < 1 - EPS && (ETAPAS[i].depende || []).every(k => vals[POS[k]] >= 1 - EPS);
+
+/**
+ * Siguiente paso de un condominio.
+ * Entre los criterios que pueden avanzar, se prefiere la ruta principal (Criticidad → Comparativos → Presupuesto)
+ * sobre los paralelos (Fichas, Cronograma); a igualdad, el orden de la hoja.
+ * @param {number[]} vals  avance de cada criterio (0–1), en el orden de CONFIG.etapas
+ * @returns {null | { i, etapa, nivel, hace, aprobacion, paralelos: string[] }}  null = plan aprobado
+ */
+function siguientePaso(vals) {
+  const abiertos = TODOS.filter(i => disponible(vals, i));
+  if (!abiertos.length) return null;
+  const i = abiertos.find(j => !ETAPAS[j].paralelo) ?? abiertos[0];
+  const etapa = ETAPAS[i], nivel = nivelSiguiente(etapa, vals[i]);
+  return {
+    i, etapa, nivel, hace: nivel.hace, aprobacion: !!nivel.aprobacion,
+    paralelos: abiertos.filter(j => j !== i).map(j => ETAPAS[j].label),
+  };
+}
+
+/** Clase de complejidad por número de actividades de la ruta crítica: 'Baja' | 'Media' | 'Alta' | null. */
+function complejidadDe(n) {
+  if (n == null || isNaN(n)) return null;
+  const c = CONFIG.complejidad;
+  return n <= c.baja ? 'Baja' : n <= c.media ? 'Media' : 'Alta';
+}
+
+// ---------- Estados ----------
+
 function clasificar(r, hoy) {
-  if (r.actual >= K) return 'entregado';
-  if (r.compromiso) {
+  if (r.completo) return 'entregado';
+  if (CONFIG.estadosDeTiempo && r.compromiso) {
     const fin = new Date(r.compromiso); fin.setHours(23, 59, 59, 999);
     if (hoy > fin) return 'vencido';
     if (r.inicio && r.compromiso > r.inicio) {
@@ -90,12 +153,20 @@ function clasificar(r, hoy) {
       return 'en_tiempo';
     }
   }
+  if (r.paso && r.paso.aprobacion) return 'en_aprobacion';
   if (r.activo === null) return 'sin_clasificar';
   if (r.activo) return r.avance > 0 ? 'en_curso' : 'por_iniciar';
   return r.avance > 0 ? 'en_espera' : 'backlog';
 }
 
-// tabla: filas de la hoja; la primera es el encabezado.
+// ---------- Interpretación de la hoja ----------
+
+/**
+ * Convierte la hoja en condominios con sus cifras.
+ * @param {string[][]} tabla  filas de la hoja; la primera es el encabezado
+ * @param {Date} hoy          fecha de referencia (días a la fecha límite, vigencia del análisis, estados de tiempo)
+ * @returns {{ rows: object[], idx: object, faltan: string[] }}
+ */
 function construir(tabla, hoy) {
   const filas = (tabla || []).filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
   if (!filas.length) throw new Error('La hoja está vacía.');
@@ -104,6 +175,8 @@ function construir(tabla, hoy) {
   const faltan = ETAPAS.filter(e => idx['e_' + e.key] < 0).map(e => e.label);
   const cell = (r, i) => (i >= 0 ? r[i] : undefined);
   const txt = (r, i) => String(cell(r, i) ?? '').trim();
+  const hoyDia = soloFecha(hoy);
+  const vigencia = new Date(hoyDia); vigencia.setMonth(vigencia.getMonth() - CONFIG.vigenciaAnalisisMeses);
   const rows = [];
   filas.slice(1).forEach((r, n) => {
     const nombreRaw = String(cell(r, idx.nombre) ?? '');
@@ -111,28 +184,41 @@ function construir(tabla, hoy) {
     if (!nombre) return;
     const etapas = ETAPAS.map(e => parsePct(cell(r, idx['e_' + e.key])));
     const vals = etapas.map(v => v ?? 0);
-    // Avance oficial = columna «Entregable» de la hoja (fórmula ponderada). Respaldo: Σ peso × etapa.
+    // Avance oficial = columna «Entregable» de la hoja (fórmula ponderada). Respaldo: Σ peso × criterio.
     const avanceCalc = ETAPAS.reduce((a, e, i) => a + (+e.peso || 0) * vals[i], 0) / PESO_TOTAL;
     const totalHoja = parsePct(cell(r, idx.total));
     const avance = totalHoja ?? avanceCalc;
-    let actual = vals.findIndex(v => v < 1); if (actual < 0) actual = K;
-    const inicio = parseDate(txt(r, idx.inicio));
-    let compromiso = parseDate(txt(r, idx.compromiso)), provisional = false;
-    if (!compromiso && inicio && CONFIG.plazoEstandarDias > 0) { compromiso = new Date(inicio.getTime() + CONFIG.plazoEstandarDias * 864e5); provisional = true; }
+    let actual = vals.findIndex(v => v < 1 - EPS); if (actual < 0) actual = K;
+    // Fechas: asamblea → fecha límite (solo ordena) · último análisis → vigencia · inicio/compromiso → estados de tiempo
+    const asamblea = parseDate(txt(r, idx.asamblea));
+    const fechaLimite = asamblea ? new Date(asamblea.getTime() - CONFIG.diasAntesDeAsamblea * DIA) : null;
+    const ultimoAC = parseDate(txt(r, idx.ultimoAC));
+    const inicio = CONFIG.estadosDeTiempo ? parseDate(txt(r, idx.inicio)) : null;
+    let compromiso = CONFIG.estadosDeTiempo ? parseDate(txt(r, idx.compromiso)) : null, provisional = false;
+    if (CONFIG.estadosDeTiempo && !compromiso && inicio && CONFIG.plazoEstandarDias > 0) {
+      compromiso = new Date(inicio.getTime() + CONFIG.plazoEstandarDias * DIA); provisional = true;
+    }
+    const nAct = parseInt(txt(r, idx.actividades), 10);
     const row = {
-      id: rows.length, fila: n + 2, nombre, nombreRaw,
+      id: rows.length, fila: n + 2, nombre, nombreRaw, clave: txt(r, idx.id),
       activo: idx.activo >= 0 ? parseBool(cell(r, idx.activo)) : true,
       etapas, vals, avance, avanceCalc, totalHoja, actual, completo: actual >= K,
+      administrador: txt(r, idx.administrador),
+      asamblea, fechaLimite, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
+      actividades: isNaN(nAct) ? null : nAct, complejidad: complejidadDe(isNaN(nAct) ? null : nAct),
+      ultimoAC, analisisVencido: !!(ultimoAC && ultimoAC < vigencia),
       inicio, compromiso, provisional,
       responsable: txt(r, idx.responsable), bloqueo: txt(r, idx.bloqueo), siguiente: txt(r, idx.siguiente),
       plan: null, desv: null,
     };
+    row.paso = siguientePaso(vals);
     row.estado = clasificar(row, hoy);
     rows.push(row);
   });
   return { rows, idx, faltan };
 }
 
+/** Filtro de alcance: 'todos' | 'activos' (Activo PM = TRUE) | 'avance' (avance mayor a 0). */
 function filtrar(rows, alcance) {
   if (alcance === 'activos') return rows.filter(r => r.activo === true);
   if (alcance === 'avance') return rows.filter(r => r.avance > 0);
@@ -140,17 +226,20 @@ function filtrar(rows, alcance) {
 }
 
 // ---------- Botón «Criterios» ----------
-// sel = posiciones de las etapas elegidas. Con todas, el avance es el oficial («Entregable»).
-// Con una parte: avance = Σ peso × % de las elegidas ÷ Σ sus pesos; «completo» = elegidas al 100%.
-// Estado, puntualidad y calidad no cambian: siempre usan el entregable completo.
+// sel = posiciones de los criterios elegidos. Con todos, el avance es el oficial («Entregable»).
+// Con una parte: avance = Σ peso × % de los elegidos ÷ Σ sus pesos; «completo» = elegidos al 100%.
+// Estado, siguiente paso y calidad no cambian: siempre usan el plan completo.
+
+/** Claves de criterios → posiciones, en el orden de la hoja. Lista vacía o inválida = todos. */
 function indicesDe(claves) {
   const set = new Set(Array.isArray(claves) ? claves : []);
   const sel = TODOS.filter(i => set.has(ETAPAS[i].key));
-  return sel.length ? sel : TODOS.slice();          // lista vacía o inválida = todas
+  return sel.length ? sel : TODOS.slice();
 }
 
 const pesoDe = (sel = TODOS) => sel.reduce((a, i) => a + (+ETAPAS[i].peso || 0), 0) || 1;
 
+/** Recalcula avance y «completo» de cada fila con los criterios elegidos (copia; no altera las filas). */
 function aplicarCriterios(rows, sel = TODOS) {
   if (sel.length >= K) return rows;
   const p = pesoDe(sel);
@@ -158,39 +247,72 @@ function aplicarCriterios(rows, sel = TODOS) {
     ...r,
     avanceOficial: r.avance,
     avance: sel.reduce((a, i) => a + (+ETAPAS[i].peso || 0) * r.vals[i], 0) / p,
-    completo: sel.every(i => r.vals[i] >= 1),
+    completo: sel.every(i => r.vals[i] >= 1 - EPS),
   }));
 }
 
+// ---------- Cifras del alcance ----------
+
+/** Agrupa filas por una clave y las ordena por fecha límite (las sin fecha al final). */
+function agrupar(rows, clave) {
+  const g = new Map();
+  rows.forEach(r => { const k = clave(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r); });
+  for (const lista of g.values()) lista.sort(porFechaLimite);
+  return g;
+}
+
+/** Orden: fecha límite más próxima primero; sin fecha, al final y por avance. */
+function porFechaLimite(a, b) {
+  const da = a.diasLimite ?? Infinity, db = b.diasLimite ?? Infinity;
+  return da - db || b.avance - a.avance || a.nombre.localeCompare(b.nombre, 'es');
+}
+
+/**
+ * Cifras de un conjunto de condominios.
+ * @param {object[]} rows  filas (ya filtradas por alcance y con criterios aplicados)
+ * @param {number[]} sel   posiciones de los criterios elegidos
+ * @returns {object} n, avance, entregados, funnel[], cuello, sinSalida, enManos, aprobaciones, …
+ *   funnel[i].espera = condominios con los requisitos del criterio al 100% y el criterio incompleto
+ *                      (null si el criterio no tiene requisitos)
+ *   cuello           = criterio con más espera
+ *   sinSalida        = criterio con espera que todavía no cierra ningún condominio
+ *   enManos          = Map actor → condominios con trabajo abierto cuyo siguiente paso le toca
+ *   aprobaciones     = Map aprobador → condominios esperando su aprobación (por fecha límite)
+ */
 function analizar(rows, sel = TODOS) {
   const n = rows.length;
   const pesoSel = pesoDe(sel);
-  const cerrados = i => rows.filter(r => r.vals[i] >= 1).length;
   const funnel = sel.map(i => {
-    const e = ETAPAS[i];
+    const e = ETAPAS[i], deps = (e.depende || []).map(k => POS[k]);
     let completo = 0, proceso = 0, espera = 0, suma = 0;
     rows.forEach(r => {
       const v = r.vals[i]; suma += v;
-      if (v >= 1) completo++; else if (v > 0) proceso++;
-      if (i > 0 && r.vals[i - 1] >= 1 && v < 1) espera++;
+      if (v >= 1 - EPS) completo++; else if (v > 0) proceso++;
+      if (deps.length && v < 1 - EPS && deps.every(d => r.vals[d] >= 1 - EPS)) espera++;
     });
-    return { etapa: e, i, completo, proceso, pendiente: n - completo - proceso, espera, aporte: n ? ((+e.peso || 0) * suma / n) / pesoSel : 0 };
+    return {
+      etapa: e, i, completo, proceso, pendiente: n - completo - proceso, espera: deps.length ? espera : null,
+      requisitos: deps.map(d => ETAPAS[d].label), aporte: n ? ((+e.peso || 0) * suma / n) / pesoSel : 0,
+    };
   });
-  // Cuello de botella (TOC): la etapa con más condominios esperando con la etapa previa (de la hoja) terminada
   let cuello = null;
-  funnel.filter(f => f.i > 0).forEach(f => { if (f.espera > 0 && (!cuello || f.espera > cuello.espera)) cuello = f; });
-  // Etapa sin salida: la primera que no ha cerrado ninguno aunque la previa sí tenga cerrados
-  const sinSalida = funnel.find(f => f.i > 0 && f.completo === 0 && cerrados(f.i - 1) > 0) || null;
+  funnel.forEach(f => { if (f.espera > 0 && (!cuello || f.espera > cuello.espera)) cuello = f; });
+  const sinSalida = funnel.find(f => f.espera > 0 && f.completo === 0) || null;
   const ultima = sel[sel.length - 1];
+  const abiertos = rows.filter(r => r.paso && (r.activo === true || r.vals.some(v => v > 0)));
   const conCompromiso = rows.filter(r => r.compromiso);
   const cuenta = k => rows.filter(r => r.estado === k).length;
   return {
     n, funnel, cuello, sinSalida, sel, parcial: sel.length < K, pesoSel,
     avance: n ? rows.reduce((a, r) => a + r.avance, 0) / n : 0,
     entregados: rows.filter(r => r.completo).length,
-    enElaboracion: rows.filter(r => r.vals[ultima] > 0 && r.vals[ultima] < 1).length,
+    enElaboracion: rows.filter(r => r.vals[ultima] > 0 && r.vals[ultima] < 1 - EPS).length,
     conAvance: rows.filter(r => r.avance > 0).length,
-    conFechas: conCompromiso.length > 0,
+    abiertos: abiertos.length,
+    enManos: agrupar(abiertos, r => r.paso.hace),
+    aprobaciones: agrupar(rows.filter(r => r.paso && r.paso.aprobacion), r => r.paso.hace),
+    conFechaLimite: rows.filter(r => r.fechaLimite).length,
+    conFechas: CONFIG.estadosDeTiempo && conCompromiso.length > 0,
     conCompromiso: conCompromiso.length,
     provisionales: conCompromiso.filter(r => r.provisional).length,
     enTiempo: conCompromiso.filter(r => r.estado === 'en_tiempo' || r.estado === 'entregado').length,
@@ -201,40 +323,71 @@ function analizar(rows, sel = TODOS) {
 
 function pctTxt(v, d = 0) { return v == null ? '—' : (v * 100).toFixed(d) + '%'; }
 
+// ---------- Calidad de datos ----------
+
+/**
+ * Revisión automática de la hoja completa. Severidad: crit > serious > warn > neutral.
+ * @returns {{ sev, titulo, detalle, afectados: string[] }[]}  ordenado por severidad
+ */
 function revisarCalidad(D) {
   const { rows, idx, faltan } = D;
   const out = [];
   const add = (sev, titulo, detalle, afectados) => { if (afectados.length) out.push({ sev, titulo, detalle, afectados }); };
-  if (faltan.length) out.push({ sev: 'crit', titulo: 'Faltan columnas de etapa', detalle: 'No encontré: ' + faltan.join(', ') + '. Se cuentan como 0%. Revisa el encabezado de la hoja.', afectados: [] });
+  if (faltan.length) out.push({ sev: 'crit', titulo: 'Faltan columnas de criterio', detalle: 'No encontré: ' + faltan.join(', ') + '. Se cuentan como 0%. Revisa el encabezado de la hoja.', afectados: [] });
+
   const etiquetaTotal = CONFIG.total ? CONFIG.total.label : 'Entregable';
   if (idx.total < 0) out.push({ sev: 'warn', titulo: `No hay columna «${etiquetaTotal}»`, detalle: 'El avance se calcula con los pesos del tablero en lugar de la fórmula de la hoja.', afectados: [] });
   else {
+    // Tolerancia de medio punto: la hoja muestra porcentajes enteros (12.5% se ve como 13%).
     const tol = (CONFIG.total && CONFIG.total.tolerancia) || 0.005;
-    add('serious', `«${etiquetaTotal}» no coincide con la ponderación`, `La cifra de la hoja difiere de Σ peso × etapa con los pesos del tablero. Si cambió la fórmula de la hoja, pide que actualicen los pesos del tablero; si una celda tiene un valor escrito a mano, restaura la fórmula.`,
-      rows.filter(r => r.totalHoja != null && Math.abs(r.totalHoja - r.avanceCalc) > tol).map(r => `${r.nombre}: hoja ${pctTxt(r.totalHoja)} · pesos ${pctTxt(r.avanceCalc)}`));
+    add('serious', `«${etiquetaTotal}» no coincide con la ponderación`, 'La cifra de la hoja difiere de Σ peso × criterio con los pesos del tablero. Si cambió la fórmula de la hoja, pide que actualicen los pesos del tablero; si una celda tiene un valor escrito a mano, restaura la fórmula.',
+      rows.filter(r => r.totalHoja != null && Math.abs(r.totalHoja - r.avanceCalc) > tol + EPS).map(r => `${r.nombre}: hoja ${pctTxt(r.totalHoja)} · pesos ${pctTxt(r.avanceCalc)}`));
     add('warn', `«${etiquetaTotal}» vacío`, 'Sin valor en la hoja; se usa el cálculo con los pesos del tablero.', rows.filter(r => r.totalHoja == null).map(r => r.nombre));
   }
-  if (idx.compromiso < 0 && idx.inicio < 0) out.push({ sev: 'serious', titulo: 'No hay columna "Fecha compromiso"', detalle: 'Sin fecha comprometida el tablero no puede distinguir lo atrasado de lo que va en tiempo. Agrega "Fecha inicio" y "Fecha compromiso" a cada condominio del frente activo.', afectados: [] });
-  else {
-    add('serious', 'Frente activo sin fechas', 'Activos sin "Fecha inicio" ni "Fecha compromiso": no se puede medir si van tarde.', rows.filter(r => r.activo && !r.compromiso && r.actual < K).map(r => r.nombre));
-    add('warn', 'Compromiso provisional de ' + CONFIG.plazoEstandarDias + ' días', 'Tienen fecha de inicio pero no compromiso; se usa el plazo estándar. Confirma la fecha real con el comité.', rows.filter(r => r.provisional && r.actual < K).map(r => r.nombre));
+
+  // Requisitos: un hito alcanzado (o un criterio iniciado) cuyo requisito no se cumple.
+  add('serious', 'Avance sin su requisito', 'Un criterio tiene un hito cuyo requisito no está cumplido (por ejemplo, comparativos sin el análisis enviado). Es un error de captura o un paso que se saltó: confírmalo antes de presentar.',
+    rows.flatMap(r => ETAPAS.flatMap((e, i) => {
+      const v = r.vals[i]; if (v <= 0) return [];
+      const alcanzados = (e.niveles || []).filter((nv, j) => v + EPS >= nv.valor || j === 0);
+      return alcanzados.flatMap(nv => Object.entries(nv.requiere || {})
+        .filter(([k, min]) => r.vals[POS[k]] + EPS < min)
+        .map(([k, min]) => `${r.nombre}: ${e.label} ${pctTxt(v)} requiere ${ETAPAS[POS[k]].label} ≥ ${pctTxt(min)} (tiene ${pctTxt(r.vals[POS[k]])})`));
+    })));
+
+  // Escala: en criterios no continuos el porcentaje debe ser 0% o uno de sus niveles.
+  add('warn', 'Porcentaje fuera de la escala', 'El porcentaje no corresponde a ningún hito del criterio. Usa la lista de niveles (pestaña Guía) para que el avance se pueda verificar.',
+    rows.flatMap(r => ETAPAS.flatMap((e, i) => {
+      const v = r.etapas[i];
+      if (e.continuo || v == null || v < EPS || (e.niveles || []).some(nv => Math.abs(nv.valor - v) < 0.001)) return [];
+      return [`${r.nombre}: ${e.label} ${pctTxt(v)} (niveles: ${e.niveles.map(nv => Math.round(nv.valor * 100)).join(' · ')}%)`];
+    })));
+
+  if (idx.ultimoAC >= 0) add('warn', `Análisis de criticidad de más de ${CONFIG.vigenciaAnalisisMeses} meses`, 'El plan se basaría en un diagnóstico vencido. Programa un nuevo recorrido antes de cerrar la ruta crítica.',
+    rows.filter(r => r.analisisVencido).map(r => `${r.nombre}: último análisis ${r.ultimoAC.toLocaleDateString('es-MX')}`));
+
+  if (CONFIG.estadosDeTiempo) {
+    if (idx.compromiso < 0 && idx.inicio < 0) out.push({ sev: 'serious', titulo: 'No hay columna "Fecha compromiso"', detalle: 'Sin fecha comprometida no se puede distinguir lo atrasado de lo que va en tiempo.', afectados: [] });
+    else {
+      add('serious', 'Frente activo sin fechas', 'Activos sin "Fecha inicio" ni "Fecha compromiso": no se puede medir si van tarde.', rows.filter(r => r.activo && !r.compromiso && !r.completo).map(r => r.nombre));
+      add('warn', 'Compromiso provisional de ' + CONFIG.plazoEstandarDias + ' días', 'Tienen fecha de inicio pero no compromiso; se usa el plazo estándar.', rows.filter(r => r.provisional && !r.completo).map(r => r.nombre));
+    }
   }
-  add('serious', 'Avance fuera de secuencia', 'Una etapa posterior tiene más avance que la anterior. Puede ser trabajo en paralelo válido o un error de captura: confírmalo antes de presentar.',
-    rows.filter(r => r.vals.some((v, i) => i > 0 && v > r.vals[i - 1])).map(r => {
-      const i = r.vals.findIndex((v, j) => j > 0 && v > r.vals[j - 1]);
-      return `${r.nombre}: ${ETAPAS[i].label} ${pctTxt(r.vals[i])} con ${ETAPAS[i - 1].label} ${pctTxt(r.vals[i - 1])}`;
-    }));
+
   if (idx.activo >= 0) add('warn', '"Activo PM" vacío', 'No entran en el filtro de frente activo. Marca TRUE o FALSE.', rows.filter(r => r.activo === null).map(r => r.nombre));
-  add('warn', 'Porcentajes vacíos', 'Una celda vacía se cuenta como 0%. Escribe 0% si la etapa no ha iniciado.',
+  add('warn', 'Porcentajes vacíos', 'Una celda vacía se cuenta como 0%. Escribe 0% si el criterio no ha iniciado.',
     rows.filter(r => r.etapas.some(v => v === null)).map(r => `${r.nombre} (${ETAPAS.filter((e, i) => r.etapas[i] === null).map(e => e.label).join(', ')})`));
-  const vistos = {}; rows.forEach(r => { const k = norm(r.nombre); vistos[k] = (vistos[k] || 0) + 1; });
-  add('warn', 'Condominios duplicados', 'El mismo nombre aparece más de una vez; el promedio lo cuenta doble.', Object.keys(vistos).filter(k => vistos[k] > 1).map(k => rows.find(r => norm(r.nombre) === k).nombre));
+  const repetidos = clave => { const c = {}; rows.forEach(r => { const k = clave(r); if (k) c[k] = (c[k] || 0) + 1; }); return Object.keys(c).filter(k => c[k] > 1); };
+  add('warn', 'Condominios duplicados', 'El mismo nombre aparece más de una vez; el promedio lo cuenta doble.', repetidos(r => norm(r.nombre)).map(k => rows.find(r => norm(r.nombre) === k).nombre));
+  if (idx.id >= 0) add('warn', 'ID repetido', 'Dos condominios con el mismo ID: Asana y el historial no podrán distinguirlos.', repetidos(r => r.clave));
   add('neutral', 'Nombres con espacios sobrantes', 'No afectan este tablero, pero rompen cruces con otras hojas (BUSCARV, Power BI).', rows.filter(r => r.nombreRaw !== r.nombreRaw.trim() || /\s{2,}/.test(r.nombreRaw)).map(r => `"${r.nombreRaw}"`));
   const rank = { crit: 0, serious: 1, warn: 2, neutral: 3 };
   return out.sort((a, b) => rank[a.sev] - rank[b.sev]);
 }
 
-// Historial: misma estructura + columna "Fecha". Devuelve [{fecha, rows}] ordenado.
+// ---------- Historial y pronóstico ----------
+
+/** Historial: misma estructura + columna "Fecha". Devuelve [{ fecha, rows }] ordenado por fecha. */
 function construirHistorial(tabla) {
   const filas = (tabla || []).filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
   if (filas.length < 2) return [];
@@ -252,6 +405,7 @@ function construirHistorial(tabla) {
   }).filter(Boolean).sort((a, b) => a.fecha - b.fecha);
 }
 
+/** Serie semanal de los condominios indicados: [{ fecha, avance, entregados, n }]. */
 function serieHistorial(hist, nombres, sel = TODOS) {
   const set = new Set(nombres.map(norm));
   return hist.map(h => {
@@ -260,10 +414,11 @@ function serieHistorial(hist, nombres, sel = TODOS) {
   }).filter(p => p.n > 0);
 }
 
+/** Regresión lineal sobre las últimas 8 fotos: ritmo semanal y fecha estimada al 100% (null si no avanza). */
 function pronostico(serie) {
   if (serie.length < 2) return null;
   const pts = serie.slice(-8);
-  const t0 = pts[0].fecha.getTime(), DIA = 864e5;
+  const t0 = pts[0].fecha.getTime();
   const xs = pts.map(p => (p.fecha.getTime() - t0) / DIA), ys = pts.map(p => p.avance);
   const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
   let num = 0, den = 0; xs.forEach((x, i) => { num += (x - mx) * (ys[i] - my); den += (x - mx) ** 2; });
@@ -278,4 +433,5 @@ function pronostico(serie) {
 export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
+  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite,
 };

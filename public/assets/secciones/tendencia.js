@@ -63,7 +63,7 @@ function dibujar(el, { filas, hojas, errores, A }) {
     let k = 0; pts.forEach((p, i) => { if (Math.abs(p[0] - px) < Math.abs(pts[k][0] - px)) k = i; });
     cross.setAttribute('x1', pts[k][0]); cross.setAttribute('x2', pts[k][0]); cross.setAttribute('visibility', 'visible');
     const p = serie[k];
-    mostrarTip(`<b>${esc(fmtFecha(p.fecha))}</b><table><tr><td>${etiqueta}</td><td>${pctTxt(p.avance, 1)}</td></tr><tr><td>Entregados</td><td>${p.entregados} de ${p.n}</td></tr></table>`, ev.clientX, ev.clientY);
+    mostrarTip(`<b>${esc(fmtFecha(p.fecha))}</b><table><tr><td>${etiqueta}</td><td>${pctTxt(p.avance, 1)}</td></tr><tr><td>${A && A.parcial ? 'Criterios cerrados' : 'Planes aprobados'}</td><td>${p.entregados} de ${p.n}</td></tr></table>`, ev.clientX, ev.clientY);
   });
   hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); ocultarTip(); });
 }
