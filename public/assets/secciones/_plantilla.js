@@ -23,7 +23,8 @@ export default {
   // ctx trae: CONFIG, D (hoja interpretada), todas (todas las filas), filas (filas del alcance elegido),
   //           A (cifras: avance, entregados, funnel, cuello, enManos, aprobaciones…;
   //              A.sel = posiciones de los criterios elegidos, A.parcial = no son todos),
-  //           alcance, hojas (otras pestañas, filas crudas), errores (por pestaña), secciones, pestanas.
+  //           alcance, hojas (otras pestañas, filas crudas), errores (por pestaña), secciones, pestanas,
+  //           recargar() (vuelve a leer la hoja sin caché; úsalo después de escribir en ella).
   // Cada fila trae, entre otros: nombre, vals (0–1 por criterio), avance, estado, paso (siguiente paso:
   //   etapa, nivel.hito, hace, aprobacion), diasLimite, complejidad, administrador, bloqueo.
   // Si dibujas criterios, recorre A.funnel o A.sel (respetan el botón «Criterios»), no CONFIG.etapas.

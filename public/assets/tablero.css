@@ -344,3 +344,48 @@ footer { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap;
 .seccion > .cuerpo { display: grid; gap: 14px; min-width: 0; }
 .seccion.sin-marco > .cuerpo { gap: 18px; }
 @media (max-width: 960px) { .vista { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- Pestaña Registrar ---------- */
+.reg { display: grid; gap: 14px; min-width: 0; }
+.reg .btn { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.btn-link { border: 0; background: transparent; color: var(--accent-strong); font-weight: 600; font-size: 13px; cursor: pointer; padding: 6px 4px; }
+.btn-link:hover { text-decoration: underline; }
+.btn-link:disabled, .reg .btn:disabled { opacity: .45; cursor: not-allowed; text-decoration: none; }
+.reg-estado { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 13px; color: var(--ink-2); }
+.reg-estado b { color: var(--ink); }
+.reg-entrar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.reg-entrar > label:first-child { font-weight: 600; color: var(--ink); }
+.reg-recordar { display: inline-flex; gap: 6px; align-items: center; }
+.reg-aviso { background: var(--warn-bg); border-radius: var(--r2); padding: 10px 14px; font-size: 13px; color: var(--ink); line-height: 1.5; }
+.reg-msg { margin: 0; border-radius: var(--r2); padding: 10px 14px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.reg-msg.ok { background: var(--good-bg); }
+.reg-msg.error { background: var(--crit-bg); }
+.reg-barra { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.reg-barra > label { font-size: 13px; font-weight: 600; }
+.reg-barra .search.sel { width: min(440px, 100%); }
+.reg-info { font-size: 12.5px; color: var(--muted); flex-basis: 100%; }
+.reg-info b { color: var(--ink-2); }
+.reg-criterios { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); align-items: start; }
+.reg-crit { border: 1px solid var(--line); border-radius: var(--r2); padding: 14px; display: grid; gap: 8px; min-width: 0; background: var(--surface); }
+.reg-crit.abierto { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.reg-crit > header { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.reg-crit > header .sw { width: 10px; height: 10px; border-radius: 2px; flex: none; margin-top: 5px; }
+.reg-nombre { display: grid; min-width: 0; }
+.reg-nombre b { font-size: 14px; }
+.reg-nombre small { color: var(--muted); font-size: 12px; }
+.reg-crit > header .num { margin-left: auto; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.reg-bar { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.reg-bar span { display: block; height: 100%; border-radius: 999px; }
+.reg-crit p { margin: 0; font-size: 12.5px; color: var(--ink-2); line-height: 1.5; }
+.reg-crit p b { color: var(--ink); }
+.reg-evid { color: var(--muted) !important; }
+.reg-listo { color: var(--good) !important; font-weight: 700; }
+.reg-bloq { background: var(--serious-bg); border-radius: var(--r); padding: 6px 10px; color: var(--ink) !important; }
+.reg-acciones { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.reg-form { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.reg-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.reg-form label > span { display: block; }
+.reg-form label em, .reg-form label small { font-style: normal; font-weight: 500; color: var(--muted); }
+.reg-form label em { color: var(--serious); }
+.reg-form .search { width: 100%; }
+.reg-que { font-size: 13px !important; }

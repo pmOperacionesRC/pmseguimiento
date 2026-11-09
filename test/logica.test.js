@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, ACTORES } from '../public/assets/config.js';
-import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe } from '../public/assets/logica.js';
+import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro } from '../public/assets/logica.js';
 import { TABLA, POA } from './fixture.js';
 
 const HOY = new Date(2026, 9, 10);
@@ -194,4 +194,45 @@ test('«Entregable» redondeado por la hoja (12.5% → 13%) no se marca como dif
   const t = [['Condominio', 'Criticidad', 'Entregable'], ['Redondeo', '50%', '13%'], ['A mano', '50%', '14%']];
   const i = revisarCalidad(construir(t, HOY)).find(x => x.titulo.includes('no coincide'));
   assert.deepEqual(i.afectados, ['A mano: hoja 14% · pesos 13%']);
+});
+
+// ---------- Registro de hitos (pestaña Registrar y api/registrar.js usan la misma regla) ----------
+// Orden de los criterios: Criticidad, Fichas, Comparativos, Cronograma, Presupuesto
+const C = { crit: 0, fichas: 1, comp: 2, crono: 3, pres: 4 };
+
+test('registro: el siguiente hito válido pasa; fuera de la escala o repetido, no', () => {
+  const v = validarRegistro([0.75, 0, 0, 0, 0], C.crit, 1);
+  assert.equal(v.ok, true);
+  assert.equal(v.nivel.hito, 'Validado y enviado');
+  assert.deepEqual([v.retroceso, v.pideEvidencia, v.pideNota], [false, true, false]);   // puerta de aprobación
+  assert.match(validarRegistro([0.75, 0, 0, 0, 0], C.crit, 0.6).motivo, /no es un hito/);
+  assert.match(validarRegistro([0.75, 0, 0, 0, 0], C.crit, 0.75).motivo, /ya está en 75%/);
+  assert.equal(validarRegistro([1, 0, 0, 0, 0], C.fichas, 1).ok, true);              // se puede saltar niveles
+});
+
+test('registro: no se avanza sin requisitos, ni aunque la hoja ya traiga el error', () => {
+  assert.equal(validarRegistro([0.75, 0, 0, 0, 0], C.comp, 0.2).motivo, 'Requiere Criticidad al 100%.');
+  assert.equal(validarRegistro([1, 0, 0, 0, 0], C.crono, 0.5).motivo, 'Requiere Fichas técnicas en 25% o más.');
+  assert.equal(validarRegistro([1, 1, 1, 0.75, 0.8], C.pres, 1).motivo, 'Requiere Cronograma al 100%.');   // «depende» al 100%
+  assert.match(validarRegistro([0.5, 0, 0.2, 0, 0], C.comp, 0.4).motivo, /Requiere Criticidad al 100%/);   // error previo en el mismo criterio
+  assert.equal(validarRegistro([0.5, 0, 0.2, 0, 0], C.fichas, 0.25).ok, true);    // el error previo de otro criterio no bloquea
+});
+
+test('registro: corregir hacia atrás pide motivo y no deja huérfano a otro criterio', () => {
+  const v = validarRegistro([1, 0.5, 0, 0, 0], C.fichas, 0.25);
+  assert.deepEqual([v.ok, v.retroceso, v.pideNota, v.pideEvidencia], [true, true, true, false]);
+  assert.match(validarRegistro([1, 0, 0.4, 0, 0], C.crit, 0.75).motivo, /Comparativos \(40%\) depende de que Criticidad siga al 100%: corrige primero Comparativos/);
+  assert.equal(validarRegistro([0.5, 0, 0.2, 0, 0], C.comp, 0).ok, true);          // corregir el error de la hoja sí se puede
+  assert.equal(validarRegistro([0.5, 0, 0.2, 0, 0], C.pres, 0.3).ok, false);
+});
+
+test('construir conserva el número real de fila aunque haya filas vacías (lo usa el registro)', () => {
+  const t = [['Condominio', 'Criticidad'], ['Uno', '25%'], ['', ''], ['Dos', '50%']];
+  assert.deepEqual(construir(t, HOY).rows.map(r => [r.nombre, r.fila]), [['Uno', 2], ['Dos', 4]]);
+});
+
+test('calidad: un criterio al 100% exige sus dependencias al 100%', () => {
+  const t = [['Condominio', 'Criticidad', 'Fichas Técnicas', 'Comparativos', 'Cronograma', 'Presupuesto'], ['Prisa', '100%', '100%', '100%', '50%', '100%']];
+  const i = revisarCalidad(construir(t, HOY)).find(x => x.titulo === 'Avance sin su requisito');
+  assert.deepEqual(i.afectados, ['Prisa: Presupuesto 100% requiere Cronograma ≥ 100% (tiene 50%)']);
 });

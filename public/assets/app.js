@@ -20,6 +20,7 @@ function contexto() {
   return {
     CONFIG, D: S.D, todas, filas, A: S.D ? analizar(filas, sel) : null, alcance: S.alcance, sel,
     hojas: S.hojas, errores: S.errores, secciones: SECCIONES, pestanas: CONFIG.pestanas,
+    recargar: () => cargar(true),   // vuelve a leer la hoja sin caché (lo usa «Registrar» después de escribir)
   };
 }
 

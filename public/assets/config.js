@@ -22,6 +22,7 @@ export const CONFIG = {
   pestanas: [
     { id: 'resumen', label: 'Resumen' },
     { id: 'detalle', label: 'Detalle' },
+    { id: 'registrar', label: 'Registrar' },
     { id: 'calidad', label: 'Calidad de datos' },
     { id: 'guia',    label: 'Guía' },
   ],

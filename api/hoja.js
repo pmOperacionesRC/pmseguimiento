@@ -53,7 +53,8 @@ export function leerCSV(texto) {
 }
 
 // Descarga un enlace y devuelve sus filas, o lanza un error con un mensaje para el usuario.
-async function descargar({ url, alInstante }) {
+// También la usa api/registrar.js para releer la hoja justo antes de escribir.
+export async function descargar({ url, alInstante }) {
   const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(10000) });
   const texto = await r.text();
   if (!r.ok || /^\s*</.test(texto)) {

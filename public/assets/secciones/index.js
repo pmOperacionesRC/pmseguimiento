@@ -10,6 +10,7 @@ import decisiones from './decisiones.js';
 import avance from './avance.js';
 import tendencia from './tendencia.js';
 import detalle from './detalle.js';
+import registrar from './registrar.js';
 import calidad from './calidad.js';
 import guia from './guia.js';
 
@@ -21,6 +22,7 @@ export const SECCIONES = [
   avance,
   tendencia,
   detalle,
+  registrar,
   calidad,
   guia,
 ];

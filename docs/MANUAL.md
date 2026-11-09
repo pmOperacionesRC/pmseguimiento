@@ -1,7 +1,7 @@
 # Manual del tablero de Planeación Operativa Anual
 
 **RealCity México · Mantenimiento y Conservación · PMO**
-Versión 7.4 · noviembre 2026 · Responsable: PM de Proyectos
+Versión 7.5 · noviembre 2026 · Responsable: PM de Proyectos
 
 Este manual es para quien usa y alimenta el tablero: Dirección y el PM. Lo técnico (código, publicación, variables) está en `README.md`. La pestaña **Guía** del tablero repite en corto las definiciones de este manual.
 
@@ -10,6 +10,8 @@ Quiero…                                         → Sección
 Saber para qué sirve el tablero                 → 1
 Entender de dónde salen los datos               → 2
 Saber qué columnas lleva la hoja y cómo llenarla → 3
+Registrar un hito desde el tablero              → 3.4
+Activar el registro (una vez)                   → 3.5
 Saber qué significa cada porcentaje (hitos)     → 4.2
 Saber cómo se calcula cada cifra                → 4
 Leer la pantalla                                → 5
@@ -33,9 +35,10 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
                                       de mí?                                           Requiere decisión
 2 Dirección de Operaciones            ¿Qué análisis esperan mi validación?             Requiere decisión
 3 Gerencia contable y de operaciones  ¿Qué presupuestos esperan mi aprobación?         Requiere decisión
-4 PM de Proyectos                     ¿Qué sigue en cada condominio? ¿El dato es       Detalle, Calidad de datos
-                                      confiable?
-— Administradores                     No usan el tablero: hacen el trabajo (y en el futuro lo registran en Asana)
+4 PM de Proyectos                     ¿Qué sigue en cada condominio? ¿El dato es       Registrar, Detalle,
+                                      confiable?                                       Calidad de datos
+— Administradores                     Hacen el trabajo; si el PM les da clave, registran sus propios hitos
+                                      en la pestaña «Registrar»
 — Mesa directiva                      Externa: solo aparece como punto de espera
 ```
 
@@ -46,15 +49,15 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
 ## 2. De dónde salen los datos
 
 ```
-  ASANA (opcional, sección 7)
-     │  la integración oficial de Asana copia sus datos a la hoja
-     ▼
-  HOJA DE GOOGLE «BD-Segumiento-PM»  ◀── el PM captura aquí
+  PESTAÑA «REGISTRAR» (sección 3.4) ── quien cumple o documenta un hito lo registra con su clave
+     │  revisa las reglas del plan y escribe: el porcentaje en la fila del condominio
+     ▼                                      + una fila con fecha y evidencia en la pestaña «Hitos»
+  HOJA DE GOOGLE «BD-Segumiento-PM»  ◀── a mano, solo lo que «Registrar» no cubre (3.2)
      │  compartida como «Cualquier persona con el enlace: Lector»
      ▼
-  TABLERO  ── la lee al instante: cada 10 minutos o al pulsar «Actualizar»
-             nunca escribe en la hoja
+  TABLERO  ── la lee al instante: cada 10 minutos, al pulsar «Actualizar» y después de cada registro
              respaldo: si no puede leerla, usa la versión publicada en la web (unos 5 min de retraso)
+  ASANA (próxima fase, sección 7) ── cerrar una subtarea hará el mismo registro
 ```
 
 - **La hoja es la única fuente.** Lo que no está en la hoja no existe para el tablero.
@@ -96,15 +99,19 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ### 3.2 Reglas de captura
 
 ```
-✔ Criticidad, Cronograma y Presupuesto: elige el nivel de la lista (validación de datos con los niveles de 4.2)
+✔ Los hitos se registran en la pestaña «Registrar» (3.4): pone el porcentaje correcto, la fecha y la evidencia
+✔ A mano en la hoja solo: condominios nuevos, Activo PM, ID, Administrador, Fecha asamblea, Actividades,
+  Bloqueo, Siguiente acción, y porcentajes intermedios de Fichas o Comparativos (son continuos)
+✔ Si capturas un porcentaje a mano, elige el nivel de la lista (validación de datos con los niveles de 4.2)
 ✔ Fichas y Comparativos: porcentaje continuo (proporción de fichas; promedio de las actividades de la ruta crítica)
 ✔ Escribe 0% cuando un criterio no ha iniciado (una celda vacía se marca como error)
 ✔ Un condominio por fila, nombre e ID únicos, sin espacios al final
-✔ Las aprobaciones las documenta el PM en menos de 48 horas, con la fecha de la aprobación (no la de captura)
+✔ Las aprobaciones las registra el PM en menos de 48 horas, con la fecha de la aprobación (no la de captura)
 ✔ Columnas nuevas, siempre al final
 ✘ No combines celdas ni metas filas de totales o separadores
 ✘ No cambies los nombres del encabezado sin avisar a quien administra el tablero
 ✘ No escribas a mano en «Entregable»
+✘ No edites la pestaña «Hitos» ni cambies el orden de sus columnas (3.6)
 ```
 
 **Lista de niveles en la hoja.** Selecciona la columna › Datos › Validación de datos › Menú desplegable con los porcentajes del criterio (Criticidad y Cronograma: 0%, 25%, 50%, 75%, 100%; Presupuesto: 0%, 20%, 40%, 60%, 80%, 100%) › «Rechazar la entrada».
@@ -136,6 +143,71 @@ Fecha | Activo PM | Condominio | Criticidad | Fichas Técnicas | Comparativos | 
 Una foto por fecha. Para borrar una foto equivocada, borra todas las filas de esa fecha.
 
 **Una sola vez:** estando en la pestaña «Historial», copia el enlace del navegador y pide a quien administra el tablero que la conecte. Con dos fotos aparece la curva; con ocho, el pronóstico usa su ventana completa.
+
+### 3.4 Registrar un hito (pestaña «Registrar»)
+
+```
+1 Pestaña Registrar › escribe tu clave (una vez por equipo; «Salir» la borra de ese equipo)
+2 Elige el condominio: aparecen sus cinco criterios con el hito cumplido, el siguiente, quién lo hace
+  y qué evidencia lo demuestra
+3 Botón «Registrar «hito»» › fecha en que se cumplió (la real, no la de hoy) › evidencia › Guardar
+4 Listo: el porcentaje cambia en la hoja, se agrega una fila a «Hitos» y el tablero se actualiza solo
+```
+
+Aplica las mismas reglas de 4.2 y 4.3, antes de escribir:
+
+```
+Solo ofrece hitos de la escala                  Se acaban porcentajes como 30% en Presupuesto
+No deja avanzar sin los requisitos              «Requiere Criticidad al 100%»
+Las aprobaciones ★ piden evidencia              Enlace o referencia del correo o la minuta
+«Corregir» elige otro hito                      Hacia atrás pide el motivo y no deja huérfano a otro criterio
+                                                (para bajar Criticidad, primero se corrige Comparativos)
+Si alguien cambió el dato mientras registrabas  No escribe nada: actualiza y revisa
+```
+
+**Quién registra qué:** el trabajo, quien lo hizo o el PM; las aprobaciones ★, siempre el PM. La columna «Registró» de «Hitos» deja constancia de cada persona. Mientras el registro no esté activado (3.5), la pestaña sirve como lista de verificación y la captura sigue en la hoja.
+
+### 3.5 Activar el registro (una vez, unos 15 minutos)
+
+Lo hace el dueño de la hoja (cuenta pm.operaciones@realcity.mx). Nadie más necesita permisos de edición después.
+
+```
+A · EN LA HOJA
+ 1 Extensiones › Apps Script. Borra el contenido de «Código.gs» y pega el del archivo hoja/Registro.gs
+   del repositorio › Guardar
+ 2 ⚙ Configuración del proyecto › Propiedades del script › Agregar propiedad:
+   SECRETO = una clave larga, de 20 caracteres o más, sin espacios › Guardar
+ 3 Implementar › Nueva implementación › ⚙ Tipo: Aplicación web
+   Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario › Implementar
+   › Autorizar acceso con la cuenta de la empresa (si aparece «Google no verificó esta app»:
+     Configuración avanzada › Ir a…; la app es la de tu propia hoja)
+ 4 Copia la «URL de la aplicación web» (termina en /exec). Ábrela: debe responder {"ok":true,…}
+
+B · EN VERCEL (proyecto pmseguimiento › Settings › Environment Variables)
+ 5 REGISTRO_URL      la URL del paso 4
+ 6 REGISTRO_SECRETO  la misma clave del paso 2
+ 7 REGISTRO_CLAVES   una clave por persona, separadas por «;»
+                     Aldo (PM)=una-clave-larga; Admin Norte=otra-clave-larga
+ 8 Deployments › ⋯ › Redeploy
+
+C · COMPROBAR
+ 9 Pestaña Registrar: ya no dice «no está activado». Entra con tu clave, registra un hito de prueba
+   y corrígelo; revisa la hoja y la pestaña «Hitos»
+10 Ya nadie edita por enlace: Compartir › Acceso general › «Cualquier persona con el enlace» › Lector
+```
+
+- **Claves:** de 12 caracteres o más (las de menos de 8 se ignoran). El nombre antes de «=» es el que queda en «Registró». Para quitarle el acceso a alguien, borra su parte y vuelve a publicar (paso 8). Una clave olvidada no se recupera: se da otra.
+- **Si «Cualquier usuario» no aparece en el paso 3,** la administración de Google Workspace de la empresa lo restringe: pide que lo permitan para esta hoja. Sin esa opción el tablero no puede llamar al registro.
+- **Si cambia el archivo hoja/Registro.gs:** pégalo de nuevo y publica una versión: Implementar › Gestionar implementaciones › ✏ › Versión: Nueva versión › Implementar. La URL no cambia.
+- **Opcional, como recordatorio:** Datos › Proteger hojas y rangos › columnas de los criterios › «Mostrar una advertencia». Quien edite a mano verá un aviso; el registro no se ve afectado.
+
+### 3.6 Pestaña «Hitos» (bitácora)
+
+```
+Registrado | ID | Condominio | Criterio | Hito | Porcentaje | Anterior | Fecha del hito | Lo hizo | Registró | Evidencia | Nota
+```
+
+Una fila por cada hito registrado, también las correcciones («Corrección: …»). Es la historia con fechas reales: de ahí saldrán los tiempos por complejidad que permiten encender los estados de tiempo (4.5), y es el mismo formato que usará Asana (7). La escribe solo «Registrar»: no la edites ni reordenes sus columnas. Para enmendar un registro, registra la corrección. Si la pestaña se borra, se crea de nuevo en el siguiente registro (sin la historia anterior).
 
 ---
 
@@ -272,7 +344,8 @@ Cuando no están los 5, el botón se pinta de azul y el veredicto empieza con «
 
 ```
 Crítico   Faltan columnas de criterio
-Serio     Avance sin su requisito (ej. comparativos sin el análisis enviado) · «Entregable» no coincide con los pesos
+Serio     Avance sin su requisito (ej. comparativos sin el análisis enviado, o un criterio al 100% con sus
+          requisitos incompletos) · «Entregable» no coincide con los pesos
 Aviso     Porcentaje fuera de la escala · análisis de más de 12 meses · «Activo PM» vacío · porcentajes vacíos ·
           condominios o ID repetidos · «Entregable» vacío
 Neutro    Nombres con espacios sobrantes
@@ -290,7 +363,7 @@ Con al menos dos fotos en «Historial», el tablero mide el ritmo de las última
 
 ```
 Encabezado   Logo · «En vivo» o «Con retraso de ~5 min» o «Última lectura guardada» · hora · Actualizar
-Pestañas     Resumen · Detalle · Calidad de datos · Guía
+Pestañas     Resumen · Detalle · Registrar · Calidad de datos · Guía
 Alcance      Todos · Frente activo · Con avance
 Criterios    Qué criterios entran en las cifras (4.6); Alcance y Criterios se recuerdan en cada navegador
 
@@ -304,6 +377,8 @@ RESUMEN, en orden de lectura
  6 Tendencia              Curva semanal y fecha estimada (con Historial)
 DETALLE    Tabla con siguiente paso, quién lo hace, criterios, fecha límite, complejidad y administrador;
            filtro por complejidad; orden inicial por fecha límite
+REGISTRAR  Un condominio a la vez: hito cumplido y siguiente por criterio; registra o corrige (3.4).
+           Muestra todos los condominios y los cinco criterios, sin importar Alcance ni Criterios
 CALIDAD    Hallazgos en la hoja y columnas que el tablero reconoce
 GUÍA       Escalas de cada criterio, flujo, definiciones y estados vigentes
 ```
@@ -315,8 +390,9 @@ GUÍA       Escalas de cada criterio, flujo, definiciones y estados vigentes
 **Semana**
 
 ```
-Diario    El PM documenta las aprobaciones recibidas (menos de 48 horas, con la fecha de la aprobación)
-Lun–Jue   El PM actualiza niveles, Bloqueo y fechas de asamblea ─▶ el tablero lo refleja al pulsar Actualizar
+Al momento  Quien cumple un hito lo registra en «Registrar»; el PM registra las aprobaciones en menos de
+            48 horas, con la fecha de la aprobación
+Lun–Jue     El PM revisa «Hitos» (lo registrado por otros) y actualiza Bloqueo y fechas de asamblea
 Viernes   Antes de la foto: revisar que no quede ninguna aprobación sin documentar
           El PM agrega la foto semanal a «Historial» (3.3)
 Lunes     Revisión con Dirección: Veredicto → Requiere decisión (por aprobador) → acuerdos a la hoja
@@ -337,7 +413,7 @@ Lunes     Revisión con Dirección: Veredicto → Requiere decisión (por aproba
 
 ## 7. Conexión con Asana (próxima fase)
 
-Asana servirá para registrar cada hito con su fecha; la hoja sigue siendo la fuente del tablero. Asana tiene una **integración oficial con Google Sheets** que copia los datos de un proyecto a una pestaña de la hoja. Va en un solo sentido: de Asana a la hoja.
+Asana servirá para asignar y dar seguimiento a cada hito. La pestaña «Hitos» ya existe y la escribe «Registrar»; Asana tiene que producir **las mismas filas**, para que el historial no se parta en dos.
 
 ```
 ASANA · proyecto «Plan Operativo Anual <año>»
@@ -345,15 +421,15 @@ ASANA · proyecto «Plan Operativo Anual <año>»
   subtareas = los hitos de 4.2, con el mismo nombre y orden
     · las puertas ★ se asignan al PM y se cierran con la evidencia adjunta y la fecha de la aprobación
     · Comparativos: una subtarea por actividad de la ruta crítica, cada una con sus cinco hitos
-     │ integración oficial Asana → Google Sheets
+     │ al cerrar una subtarea, una regla de Asana llama al registro del tablero
+     │ (con su propia clave «Asana» en REGISTRO_CLAVES)
      ▼
-HOJA · pestaña «Hitos»            ID · criterio · actividad · hito · fecha de cierre · responsable
-     │                            (la escribe Asana; nadie la edita a mano)
+REGISTRO DEL TABLERO              mismas reglas que la pestaña «Registrar»: escala, requisitos, evidencia
      ▼
-TABLERO                           avance = hitos cerrados ÷ hitos esperados; fechas → tiempos de ciclo
+HOJA · porcentaje + pestaña «Hitos»
 ```
 
-**Regla de diseño:** los niveles de 4.2 son los hitos de Asana. Así, cambiar de captura manual a Asana no rompe el historial.
+**Por qué así y no con la integración oficial Asana → Google Sheets:** esa integración copia Asana a una pestaña propia con sus columnas, sin revisar reglas, y dejaría dos bitácoras. Llamar al registro mantiene una sola. Requiere desarrollo (recibir el aviso de Asana y traducirlo) y un plan de Asana con reglas o webhooks: confírmalo antes de empezar.
 
 **Reglas para que nada se rompa**
 
@@ -362,10 +438,8 @@ TABLERO                           avance = hitos cerrados ÷ hitos esperados; fe
 2 Un solo responsable por dato           Trabajo: quien lo hace · Aprobaciones: el PM · Historial: el PM
 3 Columnas nuevas solo al final          Insertar en medio rompe fórmulas
 4 «Entregable» con la fórmula de 3.2     Así las filas nuevas calculan solas
-5 La pestaña «Hitos» no se edita         Cualquier cambio manual se pierde en la siguiente sincronización
+5 La pestaña «Hitos» no se edita         Es la historia; las enmiendas se registran como corrección
 ```
-
-**Antes de activarla:** confirma que el plan de Asana de la empresa incluye la integración con Google Sheets, que exporta subtareas y cada cuánto sincroniza. Mientras tanto, la captura sigue siendo manual en la hoja y el tablero funciona igual.
 
 ---
 
@@ -386,6 +460,14 @@ Calidad: «Avance sin su requisito»                Se capturó un hito antes de
 «Esperando aprobación» de algo ya aprobado        Falta documentarlo: registra el hito con la fecha de la aprobación
 Un criterio aparece como «falta»                  Se cambió el nombre de la columna: regrésalo al de 3.1
 Una sección dice «no pudo dibujarse»              Avisa a quien administra el tablero; las demás siguen funcionando
+Registrar: «no está activado»                     Faltan variables en Vercel: sección 3.5
+Registrar: «Clave incorrecta»                     Revisa la clave; si se cambió REGISTRO_CLAVES, pide la nueva
+Registrar: «cambió mientras registrabas»          Otra persona o una edición a mano cambió el dato: revisa y repite
+Registrar: «Requiere…» o botón apagado            Falta un requisito (4.3): registra primero ese criterio
+Registrar: «la columna cambió de lugar»           Alguien movió columnas o filas: pulsa Actualizar y repite
+Registrar: «REGISTRO_SECRETO no coincide»         SECRETO (Apps Script) y REGISTRO_SECRETO (Vercel) deben ser iguales
+Registrar: «La hoja no respondió como se          Revisa REGISTRO_URL (termina en /exec) y que la implementación
+esperaba»                                         siga activa con acceso «Cualquier usuario» (3.5)
 ```
 
 ---
@@ -393,11 +475,13 @@ Una sección dice «no pudo dibujarse»              Avisa a quien administra el
 ## 9. Quién es dueño de qué
 
 ```
-Pieza                 Cuenta de la empresa                      Quién la cuida
-Hoja de datos         Google pm.operaciones@realcity.mx         PM
-Asana                 Espacio de trabajo de RealCity            PM
-Código del tablero    GitHub pmOperacionesRC/pmseguimiento      Quien administra el tablero
-Publicación           Vercel, proyecto pmseguimiento            Quien administra el tablero
+Pieza                   Cuenta de la empresa                      Quién la cuida
+Hoja de datos           Google pm.operaciones@realcity.mx         PM
+Registro (Apps Script)  Dentro de la hoja, misma cuenta           PM
+Claves de registro      Vercel › REGISTRO_CLAVES                  PM
+Asana                   Espacio de trabajo de RealCity            PM
+Código del tablero      GitHub pmOperacionesRC/pmseguimiento      Quien administra el tablero
+Publicación             Vercel, proyecto pmseguimiento            Quien administra el tablero
 ```
 
 **Al dejar el proyecto**
@@ -405,7 +489,9 @@ Publicación           Vercel, proyecto pmseguimiento            Quien administr
 ```
 ☐ Hoja: quitar cualquier correo personal de «Compartir»; si el enlace pudo filtrarse, hacer una copia de la
   hoja (cambia el identificador) y pedir que se actualice el tablero
-☐ Asana: transferir la integración con Google Sheets a una cuenta de la empresa
+☐ Registro: cambiar SECRETO (Apps Script) y REGISTRO_SECRETO, y quitar o cambiar las claves personales
+  de REGISTRO_CLAVES
+☐ Asana: transferir reglas e integraciones a una cuenta de la empresa
 ☐ Claude: desconectar los conectores de Google, Vercel y GitHub de las cuentas de la empresa
 ☐ Navegador integrado de Claude: cerrar la sesión de Vercel de la empresa
 ☐ GitHub: retirar accesos personales y apps de terceros del repositorio
@@ -435,4 +521,6 @@ v7.3  Lectura al instante de la hoja (botón «Actualizar» sin retraso); la ver
 v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién lo registra y evidencia; dependencias
       reales (Fichas en paralelo); siguiente paso; «En manos de»; puertas de aprobación en «Requiere decisión»;
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
+v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
+      bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
 ```

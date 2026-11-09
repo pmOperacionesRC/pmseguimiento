@@ -138,6 +138,64 @@ function complejidadDe(n) {
   return n <= c.baja ? 'Baja' : n <= c.media ? 'Media' : 'Alta';
 }
 
+// ---------- Requisitos y registro de hitos ----------
+
+/**
+ * Requisitos no cumplidos de un condominio, con las reglas de CONFIG.etapas:
+ *   requiere: { criterio: mínimo }  en cada nivel alcanzado (el primero cuenta en cuanto el criterio arranca)
+ *   depende:  ['criterio']          al 100% para que el criterio pueda estar al 100%
+ * @param {number[]} vals  avance de cada criterio (0–1)
+ * @returns {{ j: number, k: number, min: number, clave: string }[]}  j = criterio que falla · k = el que le falta
+ */
+function faltantes(vals) {
+  return ETAPAS.flatMap((e, j) => {
+    const v = vals[j]; if (!(v > 0)) return [];
+    const reglas = (e.niveles || []).filter((nv, n) => v + EPS >= nv.valor || n === 0).flatMap(nv => Object.entries(nv.requiere || {}));
+    if (v + EPS >= 1) reglas.push(...(e.depende || []).map(k => [k, 1]));
+    const vistos = new Set();
+    return reglas.map(([k, min]) => ({ j, k: POS[k], min }))
+      .filter(f => vals[f.k] + EPS < f.min && !vistos.has(f.k) && vistos.add(f.k))
+      .map(f => ({ ...f, clave: `${j}>${f.k}` }));
+  });
+}
+
+const minimoTxt = m => m + EPS >= 1 ? 'al 100%' : `en ${pctTxt(m)} o más`;
+
+/**
+ * ¿Se puede registrar que el criterio i pasa a «valor»? Lo usan la pestaña Registrar (para habilitar botones)
+ * y el servidor (api/registrar.js), así que la regla es una sola.
+ *   · valor debe ser 0 o uno de los niveles del criterio, y distinto del actual
+ *   · para avanzar, el criterio debe cumplir todos sus requisitos
+ *   · ningún registro puede romper un requisito de otro criterio (p. ej., bajar Criticidad con Comparativos iniciado);
+ *     los errores que la hoja ya traía en otros criterios no bloquean: se ven en «Calidad de datos»
+ * @param {number[]} vals   avance actual de cada criterio (0–1)
+ * @param {number}   i      posición del criterio
+ * @param {number}   valor  porcentaje nuevo (0–1)
+ * @returns {{ ok: boolean, motivo?: string, nivel?: object|null, retroceso?: boolean, pideEvidencia?: boolean, pideNota?: boolean }}
+ */
+function validarRegistro(vals, i, valor) {
+  const e = ETAPAS[i];
+  if (!e) return { ok: false, motivo: 'Ese criterio no existe en el plan.' };
+  if (typeof valor !== 'number' || ![0, ...(e.niveles || []).map(n => n.valor)].some(v => Math.abs(v - valor) < EPS)) {
+    return { ok: false, motivo: `${e.label}: ${pctTxt(valor)} no es un hito del criterio.` };
+  }
+  if (Math.abs(vals[i] - valor) < EPS) return { ok: false, motivo: `${e.label} ya está en ${pctTxt(valor)}.` };
+  const nuevos = vals.slice(); nuevos[i] = valor;
+  const despues = faltantes(nuevos), antes = new Set(faltantes(vals).map(f => f.clave));
+  // Al avanzar, el propio criterio debe cumplir todos sus requisitos (aunque la hoja ya trajera el error).
+  // En cualquier caso, no puede aparecer un requisito roto nuevo en otro criterio.
+  const nueva = (valor > vals[i] && despues.find(f => f.j === i)) || despues.find(f => f.j !== i && !antes.has(f.clave));
+  if (nueva) {
+    const ej = ETAPAS[nueva.j], ek = ETAPAS[nueva.k];
+    return { ok: false, motivo: nueva.j === i
+      ? `Requiere ${ek.label} ${minimoTxt(nueva.min)}.`
+      : `${ej.label} (${pctTxt(nuevos[nueva.j])}) depende de que ${ek.label} siga ${minimoTxt(nueva.min)}: corrige primero ${ej.label}.` };
+  }
+  const nivel = valor > 0 ? nivelAlcanzado(e, valor) : null;
+  const retroceso = valor < vals[i];
+  return { ok: true, nivel, retroceso, pideEvidencia: !retroceso && !!(nivel && nivel.aprobacion), pideNota: retroceso };
+}
+
 // ---------- Estados ----------
 
 function clasificar(r, hoy) {
@@ -168,9 +226,10 @@ function clasificar(r, hoy) {
  * @returns {{ rows: object[], idx: object, faltan: string[] }}
  */
 function construir(tabla, hoy) {
-  const filas = (tabla || []).filter(r => r && r.some(c => String(c ?? '').trim() !== ''));
+  // [fila, número de fila en la hoja]: las filas vacías se saltan sin desfasar la numeración (la usa el registro).
+  const filas = (tabla || []).map((r, k) => [r, k + 1]).filter(([r]) => r && r.some(c => String(c ?? '').trim() !== ''));
   if (!filas.length) throw new Error('La hoja está vacía.');
-  const idx = mapearColumnas(filas[0]);
+  const idx = mapearColumnas(filas[0][0]);
   if (idx.nombre < 0) throw new Error('No encontré la columna "Condominio" en la primera fila de la hoja.');
   const faltan = ETAPAS.filter(e => idx['e_' + e.key] < 0).map(e => e.label);
   const cell = (r, i) => (i >= 0 ? r[i] : undefined);
@@ -178,7 +237,7 @@ function construir(tabla, hoy) {
   const hoyDia = soloFecha(hoy);
   const vigencia = new Date(hoyDia); vigencia.setMonth(vigencia.getMonth() - CONFIG.vigenciaAnalisisMeses);
   const rows = [];
-  filas.slice(1).forEach((r, n) => {
+  filas.slice(1).forEach(([r, fila]) => {
     const nombreRaw = String(cell(r, idx.nombre) ?? '');
     const nombre = nombreRaw.trim().replace(/\s+/g, ' ');
     if (!nombre) return;
@@ -200,7 +259,7 @@ function construir(tabla, hoy) {
     }
     const nAct = parseInt(txt(r, idx.actividades), 10);
     const row = {
-      id: rows.length, fila: n + 2, nombre, nombreRaw, clave: txt(r, idx.id),
+      id: rows.length, fila, nombre, nombreRaw, clave: txt(r, idx.id),
       activo: idx.activo >= 0 ? parseBool(cell(r, idx.activo)) : true,
       etapas, vals, avance, avanceCalc, totalHoja, actual, completo: actual >= K,
       administrador: txt(r, idx.administrador),
@@ -345,15 +404,10 @@ function revisarCalidad(D) {
     add('warn', `«${etiquetaTotal}» vacío`, 'Sin valor en la hoja; se usa el cálculo con los pesos del tablero.', rows.filter(r => r.totalHoja == null).map(r => r.nombre));
   }
 
-  // Requisitos: un hito alcanzado (o un criterio iniciado) cuyo requisito no se cumple.
+  // Requisitos: un hito alcanzado (o un criterio iniciado, o al 100%) cuyo requisito no se cumple. Misma regla que el registro.
   add('serious', 'Avance sin su requisito', 'Un criterio tiene un hito cuyo requisito no está cumplido (por ejemplo, comparativos sin el análisis enviado). Es un error de captura o un paso que se saltó: confírmalo antes de presentar.',
-    rows.flatMap(r => ETAPAS.flatMap((e, i) => {
-      const v = r.vals[i]; if (v <= 0) return [];
-      const alcanzados = (e.niveles || []).filter((nv, j) => v + EPS >= nv.valor || j === 0);
-      return alcanzados.flatMap(nv => Object.entries(nv.requiere || {})
-        .filter(([k, min]) => r.vals[POS[k]] + EPS < min)
-        .map(([k, min]) => `${r.nombre}: ${e.label} ${pctTxt(v)} requiere ${ETAPAS[POS[k]].label} ≥ ${pctTxt(min)} (tiene ${pctTxt(r.vals[POS[k]])})`));
-    })));
+    rows.flatMap(r => faltantes(r.vals).map(f =>
+      `${r.nombre}: ${ETAPAS[f.j].label} ${pctTxt(r.vals[f.j])} requiere ${ETAPAS[f.k].label} ≥ ${pctTxt(f.min)} (tiene ${pctTxt(r.vals[f.k])})`)));
 
   // Escala: en criterios no continuos el porcentaje debe ser 0% o uno de sus niveles.
   add('warn', 'Porcentaje fuera de la escala', 'El porcentaje no corresponde a ningún hito del criterio. Usa la lista de niveles (pestaña Guía) para que el avance se pueda verificar.',
@@ -433,5 +487,5 @@ function pronostico(serie) {
 export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
-  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite,
+  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro,
 };
