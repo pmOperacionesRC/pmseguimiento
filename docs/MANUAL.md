@@ -180,10 +180,11 @@ A · EN LA HOJA
  3 Implementar › Nueva implementación › ⚙ Tipo: Aplicación web
    Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario › Implementar
    › Autorizar acceso con la cuenta de la empresa (si aparece «Google no verificó esta app»:
-     Configuración avanzada › Ir a…; la app es la de tu propia hoja)
+     Configuración avanzada › Ir a…; la app es la de tu propia hoja y solo pide permiso sobre esta hoja)
  4 Copia la «URL de la aplicación web» (termina en /exec). Ábrela: debe responder {"ok":true,…}
 
 B · EN VERCEL (proyecto pmseguimiento › Settings › Environment Variables)
+   (en cada variable marca Production y Preview; las dos claves, como «Sensitive»)
  5 REGISTRO_URL      la URL del paso 4
  6 REGISTRO_SECRETO  la misma clave del paso 2
  7 REGISTRO_CLAVES   una clave por persona, separadas por «;»
