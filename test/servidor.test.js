@@ -217,7 +217,8 @@ function hojaSimulada(celdas, gid = 0) {
     }),
   };
 }
-function appsScript({ celdas, bitacora = { filas: [] }, secreto = 'secreto-de-prueba' }) {
+function appsScript({ celdas, bitacora = { filas: [] }, secreto = 'secreto-de-prueba', consola = [] }) {
+  const props = { SECRETO: secreto };
   const libro = { hojas: [hojaSimulada(celdas)], getSheets() { return this.hojas; },
     getSheetByName: n => (bitacora && n === 'Hitos' ? bitacora : null),
     insertSheet(n) { bitacora = { nueva: n, filas: [], appendRow(f) { this.filas.push(f); }, setFrozenRows() {} }; return bitacora; } };
@@ -225,11 +226,14 @@ function appsScript({ celdas, bitacora = { filas: [] }, secreto = 'secreto-de-pr
   const ctx = {
     SpreadsheetApp: { getActiveSpreadsheet: () => libro, flush() {} },
     LockService: { getDocumentLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k === 'SECRETO' ? secreto : null) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    Utilities: { getUuid: () => crypto.randomUUID() },
+    console: { log: l => consola.push(l) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: s => ({ s, setMimeType() { return this; } }) },
   };
   vm.createContext(ctx); vm.runInContext(GS, ctx);
-  return { llamar: p => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(p) } }).s), libro, get bitacora() { return bitacora; } };
+  libro.getName = () => 'BD-Segumiento-PM';
+  return { llamar: p => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(p) } }).s), activar: () => ctx.activarRegistro(), props, consola, libro, get bitacora() { return bitacora; } };
 }
 const PEDIDO = { secreto: 'secreto-de-prueba', gid: 0, fila: 2, columna: 3, columnaNombre: 2, encabezado: 'Criticidad', condominio: 'Torre Norte',
   esperado: 0.75, valor: 1, hojaBitacora: 'Hitos', bitacora: ['2026-11-09 10:00', "'RC-001", "'Torre Norte", '=1+1'] };
@@ -257,4 +261,17 @@ test('Apps Script: si algo cambió no escribe; si la bitácora falla, deshace', 
   assert.equal(sinBitacora.llamar(PEDIDO).ok, true);
   assert.equal(sinBitacora.bitacora.nueva, 'Hitos');
   assert.equal(sinBitacora.bitacora.filas[0][0], 'Registrado');                        // la crea con encabezados
+});
+
+test('Apps Script: activarRegistro crea un secreto fuerte una sola vez y lo muestra para copiarlo', () => {
+  const gs = appsScript({ celdas: celdasBase(), secreto: null });
+  const s1 = gs.activar();
+  assert.match(s1, /^[0-9a-f]{64}$/);
+  assert.equal(gs.props.SECRETO, s1);
+  assert.ok(gs.consola.includes(s1));
+  assert.match(gs.consola[0], /se creó el SECRETO/);
+  assert.equal(gs.activar(), s1, 'volver a ejecutarla no lo cambia');
+  assert.match(gs.consola.at(-5), /ya existía/);
+  assert.deepEqual(gs.llamar({ ...PEDIDO, secreto: s1 }), { ok: true });                // y con él se escribe
+  assert.match(appsScript({ celdas: celdasBase(), secreto: null }).llamar(PEDIDO).error, /Falta la propiedad SECRETO/);
 });

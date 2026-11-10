@@ -36,7 +36,7 @@ public/assets/
   nucleo/ui.js · datos.js · criterios.js
   secciones/                 Un bloque de pantalla por archivo + index.js (orden) + _plantilla.js
   tablero.css                Identidad RealCity (colores en :root, modo oscuro automático)
-test/                        53 pruebas con datos inventados (Google y Apps Script simulados)
+test/                        54 pruebas con datos inventados (Google y Apps Script simulados)
 ```
 
 ## Variables de Vercel
@@ -124,7 +124,7 @@ Cada fila interpretada (`construir`) trae, además de los porcentajes: `paso` (`
 ```bash
 npm install
 npx vercel dev   # http://localhost:3000 (sin variables usa el enlace escrito en api/hoja.js; Registrar sin activar)
-npm test         # 53 pruebas
+npm test         # 54 pruebas
 ```
 
 Todo cambio de reglas se refleja en `docs/MANUAL.md` en el mismo commit.

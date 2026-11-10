@@ -5,7 +5,7 @@
  *
  * Vive DENTRO de la hoja: Extensiones › Apps Script. Lo llama solo el servidor del tablero (api/registrar.js),
  * que ya revisó quién registra y las reglas del plan. Aquí solo se escribe, con cuidado:
- *   1. comprueba el secreto (Configuración del proyecto › Propiedades del script › SECRETO)
+ *   1. comprueba el secreto (lo crea activarRegistro(); vive en Propiedades del script › SECRETO)
  *   2. bloquea la hoja para que dos registros no se pisen
  *   3. comprueba que la columna, la fila y el valor sigan siendo los que vio el tablero; si algo cambió, no escribe
  *   4. escribe el porcentaje y agrega una fila a la bitácora «Hitos»; si la bitácora falla, deshace el porcentaje
@@ -17,6 +17,32 @@
 // Columnas de la bitácora, en este orden. No las reordenes en la hoja: el registro escribe por posición.
 var ENCABEZADOS = ['Registrado', 'ID', 'Condominio', 'Criterio', 'Hito', 'Porcentaje', 'Anterior',
   'Fecha del hito', 'Lo hizo', 'Registró', 'Evidencia', 'Nota'];
+
+/**
+ * PASO DE ACTIVACIÓN. Ejecútala una vez desde el editor (barra de arriba › «activarRegistro» › Ejecutar) y autoriza.
+ * Crea el SECRETO si no existe (aleatorio, 64 caracteres: nadie tiene que inventarlo) y lo muestra abajo, en el
+ * «Registro de ejecución», para copiarlo a Vercel como REGISTRO_SECRETO. Volver a ejecutarla muestra el mismo.
+ * Para cambiarlo: Configuración del proyecto › Propiedades del script › borra SECRETO y ejecútala de nuevo
+ * (y actualiza REGISTRO_SECRETO en Vercel).
+ */
+function activarRegistro() {
+  var propiedades = PropertiesService.getScriptProperties();
+  var secreto = propiedades.getProperty('SECRETO');
+  var nuevo = !secreto;
+  if (nuevo) {
+    secreto = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    propiedades.setProperty('SECRETO', secreto);
+  }
+  var libro = SpreadsheetApp.getActiveSpreadsheet();
+  [
+    nuevo ? 'Listo: se creó el SECRETO.' : 'El SECRETO ya existía; no cambió.',
+    'Cópialo a Vercel como REGISTRO_SECRETO (Settings › Environment Variables, marcado como Sensitive):',
+    secreto,
+    'Hoja: ' + libro.getName() + ' · pestaña «Hitos»: ' + (libro.getSheetByName('Hitos') ? 'lista' : 'se creará con el primer registro'),
+    'Siguiente: Implementar › Nueva implementación › Aplicación web (manual, sección 3.5).',
+  ].forEach(function (linea) { console.log(linea); });
+  return secreto;
+}
 
 /** Para revisar que la dirección funciona: abrirla en el navegador responde {"ok":true,…}. */
 function doGet() {

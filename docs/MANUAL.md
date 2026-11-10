@@ -169,24 +169,26 @@ Si alguien cambió el dato mientras registrabas  No escribe nada: actualiza y re
 
 ### 3.5 Activar el registro (una vez, unos 15 minutos)
 
-Lo hace el dueño de la hoja (cuenta pm.operaciones@realcity.mx). Nadie más necesita permisos de edición después.
+Lo hace el dueño de la hoja (cuenta pm.operaciones@realcity.mx). Solo hay que inventar una clave: la tuya para registrar. El secreto entre la hoja y el tablero lo genera el propio Apps Script.
 
 ```
 A · EN LA HOJA
+ 0 Primero: Compartir › Acceso general › «Cualquier persona con el enlace» › Lector.
+   Con «Editor», cualquiera con el enlace podría abrir el Apps Script y ver el secreto.
+   (Si alguien más captura a mano en la hoja, compártesela con su correo como Editor.)
  1 Extensiones › Apps Script. Borra el contenido de «Código.gs» y pega el del archivo hoja/Registro.gs
    del repositorio › Guardar
- 2 ⚙ Configuración del proyecto › Propiedades del script › Agregar propiedad:
-   SECRETO = una clave larga, de 20 caracteres o más, sin espacios › Guardar
+ 2 En la barra de arriba elige la función «activarRegistro» › Ejecutar › Revisar permisos › cuenta de la
+   empresa (si aparece «Google no verificó esta app»: Configuración avanzada › Ir a…; es tu propia hoja
+   y solo pide permiso sobre ella). Abajo, en «Registro de ejecución», aparece el SECRETO: cópialo
  3 Implementar › Nueva implementación › ⚙ Tipo: Aplicación web
    Ejecutar como: Yo · Quién tiene acceso: Cualquier usuario › Implementar
-   › Autorizar acceso con la cuenta de la empresa (si aparece «Google no verificó esta app»:
-     Configuración avanzada › Ir a…; la app es la de tu propia hoja y solo pide permiso sobre esta hoja)
  4 Copia la «URL de la aplicación web» (termina en /exec). Ábrela: debe responder {"ok":true,…}
 
 B · EN VERCEL (proyecto pmseguimiento › Settings › Environment Variables)
    (en cada variable marca Production y Preview; las dos claves, como «Sensitive»)
  5 REGISTRO_URL      la URL del paso 4
- 6 REGISTRO_SECRETO  la misma clave del paso 2
+ 6 REGISTRO_SECRETO  el SECRETO del paso 2 (si lo pierdes, vuelve a ejecutar activarRegistro: muestra el mismo)
  7 REGISTRO_CLAVES   una clave por persona, separadas por «;»
                      Aldo (PM)=una-clave-larga; Admin Norte=otra-clave-larga
  8 Deployments › ⋯ › Redeploy
@@ -194,7 +196,6 @@ B · EN VERCEL (proyecto pmseguimiento › Settings › Environment Variables)
 C · COMPROBAR
  9 Pestaña Registrar: ya no dice «no está activado». Entra con tu clave, registra un hito de prueba
    y corrígelo; revisa la hoja y la pestaña «Hitos»
-10 Ya nadie edita por enlace: Compartir › Acceso general › «Cualquier persona con el enlace» › Lector
 ```
 
 - **Claves:** de 12 caracteres o más (las de menos de 8 se ignoran). El nombre antes de «=» es el que queda en «Registró». Para quitarle el acceso a alguien, borra su parte y vuelve a publicar (paso 8). Una clave olvidada no se recupera: se da otra.
@@ -490,7 +491,7 @@ Publicación             Vercel, proyecto pmseguimiento            Quien adminis
 ```
 ☐ Hoja: quitar cualquier correo personal de «Compartir»; si el enlace pudo filtrarse, hacer una copia de la
   hoja (cambia el identificador) y pedir que se actualice el tablero
-☐ Registro: cambiar SECRETO (Apps Script) y REGISTRO_SECRETO, y quitar o cambiar las claves personales
+☐ Registro: cambiar el SECRETO (borrar la propiedad y ejecutar activarRegistro) y REGISTRO_SECRETO, y quitar o cambiar las claves personales
   de REGISTRO_CLAVES
 ☐ Asana: transferir reglas e integraciones a una cuenta de la empresa
 ☐ Claude: desconectar los conectores de Google, Vercel y GitHub de las cuentas de la empresa
