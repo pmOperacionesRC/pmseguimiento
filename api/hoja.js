@@ -24,12 +24,12 @@ export function variableDe(nombre = '') {
 
 // Enlace de una pestaña: su variable CSV_<NOMBRE>_URL; si no hay, la principal usa la escrita arriba y las
 // declaradas en config.js › pestanasHoja usan la misma hoja que CSV_URL con su gid.
-export function enlaceDe(nombre = '', env = process.env) {
+export function enlaceDe(nombre = '', env = process.env, pestanas = CONFIG.pestanasHoja || {}) {
   const v = variableDe(nombre);
   if (!v) return '';
   if (env[v]) return env[v].trim();
   if (v === 'CSV_URL') return POR_OMISION.alInstante;
-  const gid = (CONFIG.pestanasHoja || {})[String(nombre).trim().toLowerCase()];
+  const gid = pestanas[String(nombre).trim().toLowerCase()];
   const base = String(env.CSV_URL || POR_OMISION.alInstante).trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/(?!e\/)[\w-]+/);
   return gid != null && base ? `${base[0]}/edit#gid=${gid}` : '';
 }

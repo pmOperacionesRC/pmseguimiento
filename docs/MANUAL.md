@@ -11,7 +11,6 @@ Saber para qué sirve el tablero                 → 1
 Entender de dónde salen los datos               → 2
 Saber qué columnas lleva la hoja y cómo llenarla → 3
 Registrar un hito desde el tablero              → 3.4
-Registrar los proyectos de un condominio        → 3.7
 Activar el registro (una vez)                   → 3.5
 Saber qué significa cada porcentaje (hitos)     → 4.2
 Saber cómo se calcula cada cifra                → 4
@@ -122,7 +121,7 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ✘ No edites la pestaña «Hitos» ni cambies el orden de sus columnas (3.6)
 ```
 
-**Lista de niveles en la hoja.** Selecciona la columna › Datos › Validación de datos › Menú desplegable con los porcentajes del criterio (Criticidad y Cronograma: 0%, 25%, 50%, 75%, 100%; Presupuesto: 0%, 20%, 40%, 60%, 80%, 100%) › «Rechazar la entrada».
+**Lista de niveles en la hoja.** Selecciona la columna › Datos › Validación de datos › Menú desplegable con los porcentajes del criterio (Criticidad y Cronograma: 0%, 25%, 50%, 75%, 100%; Presupuesto: 0%, 20%, 40%, 60%, 80%, 100%; Comparativos y Fichas: porcentaje libre) › «Rechazar la entrada».
 
 **Fórmula de «Entregable».** Hoy cada fila tiene su fórmula. Para que las filas nuevas calculen solas, conviene sustituirlas por una sola fórmula en la celda del encabezado (H1), después de borrar las de H2 hacia abajo:
 
@@ -166,7 +165,6 @@ Aplica las mismas reglas de 4.2 y 4.3, antes de escribir:
 
 ```
 Solo ofrece hitos de la escala                  Se acaban porcentajes como 30% en Presupuesto
-No deja avanzar sin los requisitos              «Requiere Criticidad al 100%»
 Las aprobaciones ★ piden evidencia              Enlace o referencia del correo o la minuta
 «Corregir» elige otro hito                      Hacia atrás pide el motivo y no deja huérfano a otro criterio
                                                 (para bajar Criticidad, primero se corrige Comparativos)
@@ -219,21 +217,6 @@ Registrado | ID | Condominio | Criterio | Hito | Porcentaje | Anterior | Fecha d
 
 Una fila por cada hito registrado, también las correcciones («Corrección: …»). Es la historia con fechas reales: de ahí saldrán los tiempos por complejidad que permiten encender los estados de tiempo (4.5), y es el mismo formato que usará Asana (7). La escribe solo «Registrar»: no la edites ni reordenes sus columnas. Para enmendar un registro, registra la corrección. Si la pestaña se borra, se crea de nuevo en el siguiente registro (sin la historia anterior).
 
-### 3.7 Pestaña «Proyectos» (proyectos activos de cada condominio)
-
-```
-Condominio (lista)          Número   Título                            Estado (lista)
-Parque Alvea                P-01     Impermeabilización de azoteas     Activo
-Parque Alvea                P-02     Cambio de bombas de agua          Activo
-Residencial Zurich 532      P-04     Pintura de fachada                Terminado
-```
-
-- **Una fila por proyecto.** El condominio se elige de la lista (sale de «Hoja 1»), así el nombre siempre coincide.
-- **Estado:** Activo, En pausa, Terminado o Cancelado. Vacío cuenta como Activo. Al terminar un proyecto **no se borra**: se cambia a Terminado, y la pestaña queda como historial de intervenciones de cada condominio.
-- **Número:** el folio que uses (P-01, 2026-03…); sirve para ordenar y, más adelante, para enlazarlo con Asana.
-- **Dónde se ve:** pestaña Detalle, en la columna «Proyectos activos» (el cursor muestra la lista) y en el bloque «Proyectos activos», agrupado por condominio y según el alcance elegido. Si un proyecto trae un condominio que no está en «Hoja 1», el bloque lo avisa.
-- El tablero ubica la pestaña por su número interno (config.js › pestanasHoja): puedes renombrarla o moverla, pero si la borras y la creas de nuevo, avisa a quien administra el tablero.
-
 ---
 
 ## 4. Cómo se calcula cada cifra
@@ -250,7 +233,7 @@ Son los de la fórmula «Entregable» de la hoja. Si alguien cambia la fórmula 
 
 Cada porcentaje corresponde a un hito con su evidencia. ★ = puerta de aprobación: la decide otra persona y la **documenta el PM**. Estos mismos hitos serán las subtareas de Asana (sección 7). La pestaña Guía muestra estas tablas tal como están configuradas.
 
-**Criticidad** · lo lleva PM · peso 25% · requiere al 100%: nada
+**Criticidad** · lo lleva PM · peso 25%
 
 ```
 %     Hito                            Lo hace                              Registra       Evidencia
@@ -260,7 +243,7 @@ Cada porcentaje corresponde a un hito con su evidencia. ★ = puerta de aprobaci
 100%  Validado y enviado ★            Dirección de Operaciones             PM             Correo o minuta de validación y envío al administrador
 ```
 
-**Fichas técnicas** · lo lleva Administrador · peso 10% · requiere al 100%: nada · en paralelo · porcentaje continuo
+**Fichas técnicas** · lo lleva Administrador · peso 10% · en paralelo · porcentaje continuo
 
 ```
 %     Hito                            Lo hace                              Registra       Evidencia
@@ -270,54 +253,54 @@ Cada porcentaje corresponde a un hito con su evidencia. ★ = puerta de aprobaci
 100%  Todas las fichas                Administrador                        Administrador  Una ficha por equipo del inventario
 ```
 
-**Comparativos** · lo lleva Administrador · peso 25% · requiere al 100%: Criticidad · porcentaje continuo
+**Comparativos** · lo lleva Administrador · peso 25% · en paralelo · porcentaje continuo · uno por cada correctivo y mejora (sale de la etapa 5 del Presupuesto)
 
 ```
 %     Hito                            Lo hace                              Registra       Evidencia
 20%   Cotizaciones solicitadas        Administrador                        Administrador  Solicitudes enviadas a proveedores
-        requiere Criticidad ≥ 100%
 40%   Tres cotizaciones recibidas     Administrador                        Administrador  Mínimo tres cotizaciones por actividad
 60%   Matriz llena                    Administrador                        Administrador  Cuadro comparativo con precios y alcances
 80%   Evaluación del PM               PM                                   PM             Evaluación y recomendación del PM en la matriz
 100%  Decisión de la mesa directiva ★ Mesa directiva                       PM             Acta o minuta: ejecutar ya o agregar al presupuesto
 ```
 
-**Cronograma** · lo lleva Administrador · peso 10% · requiere al 100%: Fichas técnicas · en paralelo
+**Cronograma** · lo lleva Administrador · peso 10% · en paralelo
 
 ```
 %     Hito                            Lo hace                              Registra       Evidencia
 25%   Vencimientos de contratos y pólizasAdministrador                        Administrador  Fechas de firma, renovación y vencimiento
 50%   Preventivos por equipo          Administrador                        Administrador  Frecuencia de mantenimiento por equipo
-        requiere Fichas técnicas ≥ 25%
 75%   Fechas clave del condominio     Administrador                        Administrador  Asambleas, pagos, trámites y correctivos programados
 100%  Revisado por el PM              PM                                   PM             Cronograma en la plantilla estándar con visto bueno
 ```
 
-**Presupuesto** · lo lleva Administrador · peso 30% · requiere al 100%: Comparativos y Cronograma
+**Presupuesto** · lo lleva Administrador · peso 30% · ruta principal
 
 ```
-%     Hito                            Lo hace                              Registra       Evidencia
-20%   Gastos fijos y variables        Administrador                        Administrador  Histórico de recibos y contratos vigentes (seguridad, limpieza…)
-40%   Mantenimiento preventivo        Administrador                        Administrador  Contratos de mantenimiento y cronograma
-        requiere Cronograma ≥ 50%
-60%   Correctivo y mejoras            Administrador                        Administrador  Proveedores elegidos por la mesa directiva
-        requiere Comparativos ≥ 100%
-80%   Visto bueno del PM              PM                                   PM             Revisión del PM
-100%  Aprobado por gerencias ★        Gerencias contable y de operaciones  PM             Correo de aprobación de gerencia contable y de operaciones
+%     Hito                                   Lo hace                              Registra       Evidencia
+20%   Método explicado y carpeta compartida  PM                                   PM             Sesión con el administrador y acceso a la carpeta compartida
+40%   Contratos, pólizas y recibos           Administrador                        Administrador  Contratos, pólizas y recibos de compra en la carpeta compartida
+60%   Gastos fijos y variables               Administrador                        Administrador  Gastos fijos y variables capturados en la plantilla
+80%   Mantenimiento preventivo documentado   Administrador                        Administrador  Partidas de preventivo con su contrato o cotización
+100%  Correctivos y mejoras · aprobado ★     Gerencias contable y de operaciones  PM             Correctivos y mejoras identificados y correo de aprobación de ambas gerencias
 ```
+
+La etapa 5 incluye identificar los correctivos y proyectos de mejora (de ahí sale un cuadro comparativo para cada uno) y solo cuenta como terminada cuando las gerencias aprueban el presupuesto.
 
 Fichas: el porcentaje es la proporción de fichas reunidas sobre el inventario. Comparativos: es el promedio de las actividades de la ruta crítica (cada una pasa por los cinco hitos). Por eso esos dos criterios aceptan cualquier porcentaje.
 
-### 4.3 Flujo y dependencias
+### 4.3 Flujo
 
 ```
-           ┌──────── PM ────────┐         ┌────────────────── Administrador ───────────────────┐
-Recorrido ─▶ CRITICIDAD ─▶ ★ Dir. Ops ─▶ COMPARATIVOS ─▶ PM evalúa ─▶ ★ Mesa directiva ─┐
-   │                                                                                    ├─▶ PRESUPUESTO ─▶ PM ─▶ ★ Gerencias
-   └─ inventario ─▶ FICHAS (paralelo) ─▶ CRONOGRAMA (paralelo) ────────────────────────┘
+           ┌──── PM ────┐                 ┌──────────────────── Administrador ─────────────────────┐
+Recorrido ─▶ CRITICIDAD ─▶ ★ Dir. Ops ─▶ PRESUPUESTO: 1 método y carpeta ─▶ 2 contratos, pólizas, recibos ─▶
+                                         3 gastos fijos y variables ─▶ 4 preventivo ─▶ 5 correctivos y mejoras ─▶ ★ Gerencias
+                                                                                          │
+                                                       COMPARATIVOS (uno por correctivo o mejora) ─▶ ★ Mesa directiva
+   en paralelo: FICHAS TÉCNICAS · CRONOGRAMA
 ```
 
-Un criterio **espera** cuando sus requisitos están al 100% y él no. Fichas y Criticidad no tienen requisitos: pueden empezar desde el inicio. Presupuesto puede avanzar parcialmente (gastos fijos y variables) antes de tener sus requisitos.
+**Sin requisitos entre criterios:** cada criterio avanza libre y el tablero no bloquea ni marca «avance sin requisito». La ruta principal (Criticidad → Presupuesto) solo decide qué se muestra como siguiente paso. Las puertas ★ pendientes aparecen en «Requiere decisión» aunque no sean el siguiente paso (por ejemplo, la decisión de la mesa directiva mientras avanza el presupuesto).
 
 ### 4.4 Cifras
 
@@ -326,12 +309,11 @@ Planes aprobados          = condominios con los 5 criterios al 100% (indicador p
 Avance de un condominio   = su «Entregable» (si falta, el tablero hace la misma suma; vacío cuenta 0%)
 Avance ponderado          = promedio del avance de los condominios a la vista
 Siguiente paso            = siguiente hito del primer criterio que ya puede avanzar, con preferencia por la
-                            ruta principal (Criticidad → Comparativos → Presupuesto); dice quién lo hace
+                            ruta principal (Criticidad → Presupuesto); dice quién lo hace
 En manos de               = condominios con trabajo abierto (frente activo o con avance), por quién tiene su
                             siguiente paso
-Esperando aprobación      = condominios cuyo siguiente hito es una puerta ★
-Cuello de botella         = criterio con más condominios en espera
-Etapa sin salida          = criterio con espera que todavía no cierra ningún condominio
+Esperando aprobación      = condominios con una puerta ★ como siguiente hito de cualquier criterio
+Cuello de botella         = criterio con más condominios iniciados y sin cerrar (ahí se acumula el trabajo)
 Fecha límite              = fecha de asamblea − 7 días. Solo ordena las listas
 Complejidad               = por actividades de la ruta crítica: ≤ 5 Baja · 6–15 Media · > 15 Alta (provisional)
 ```
@@ -369,8 +351,7 @@ Cuando no están los 5, el botón se pinta de azul y el veredicto empieza con «
 
 ```
 Crítico   Faltan columnas de criterio
-Serio     Avance sin su requisito (ej. comparativos sin el análisis enviado, o un criterio al 100% con sus
-          requisitos incompletos) · «Entregable» no coincide con los pesos
+Serio     «Entregable» no coincide con los pesos
 Aviso     Porcentaje fuera de la escala · análisis de más de 12 meses · «Activo PM» vacío · porcentajes vacíos ·
           condominios o ID repetidos · «Entregable» vacío · fecha de asamblea escrita como texto ·
           fechas de asamblea por actualizar (próxima que ya pasó, última posterior a hoy o a la próxima)
@@ -482,14 +463,12 @@ La cifra no cambió tras editar la hoja            Revisa el indicador: con «En
 Tendencia pide crear «Historial»                  Sección 3.3
 Calidad: «Entregable no coincide con los pesos»   Alguien cambió la fórmula o escribió a mano: restaura la fórmula
 Calidad: «Porcentaje fuera de la escala»          Elige el nivel de la lista (4.2)
-Calidad: «Avance sin su requisito»                Se capturó un hito antes de tiempo o falta actualizar el requisito
 «Esperando aprobación» de algo ya aprobado        Falta documentarlo: registra el hito con la fecha de la aprobación
 Un criterio aparece como «falta»                  Se cambió el nombre de la columna: regrésalo al de 3.1
 Una sección dice «no pudo dibujarse»              Avisa a quien administra el tablero; las demás siguen funcionando
 Registrar: «no está activado»                     Faltan variables en Vercel: sección 3.5
 Registrar: «Clave incorrecta»                     Revisa la clave; si se cambió REGISTRO_CLAVES, pide la nueva
 Registrar: «cambió mientras registrabas»          Otra persona o una edición a mano cambió el dato: revisa y repite
-Registrar: «Requiere…» o botón apagado            Falta un requisito (4.3): registra primero ese criterio
 Registrar: «la columna cambió de lugar»           Alguien movió columnas o filas: pulsa Actualizar y repite
 Registrar: «REGISTRO_SECRETO no coincide»         SECRETO (Apps Script) y REGISTRO_SECRETO (Vercel) deben ser iguales
 Registrar: «La hoja no respondió como se          Revisa REGISTRO_URL (termina en /exec) y que la implementación
@@ -549,7 +528,9 @@ v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
 v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
       bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
-v7.7  Próxima y última asamblea; pestaña «Proyectos» (número, título y estado) con columna y bloque en Detalle
+v7.7  Próxima y última asamblea; Presupuesto en 5 etapas (la 5 incluye la aprobación de gerencias); sin
+      requisitos entre criterios; ruta principal Criticidad → Presupuesto; toda puerta ★ pendiente en
+      «Requiere decisión»
 v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,
       textos para Dirección
 ```

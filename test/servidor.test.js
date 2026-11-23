@@ -96,10 +96,11 @@ test('sin CSV_URL se lee al instante la hoja de la empresa', () => {
   assert.match(enlaceDe('', {}), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=0$/);
   assert.equal(enlaceDe('bloqueos', { CSV_BLOQUEOS_URL: URL_HIS }), URL_HIS);
   // Pestañas de la misma hoja declaradas en config.js › pestanasHoja: sin variable, con el gid escrito ahí
-  assert.match(enlaceDe('proyectos', {}), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=1508282998$/);
-  assert.equal(enlaceDe('proyectos', { CSV_URL: URL_EDIT }), `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=1508282998`);
-  assert.equal(enlaceDe('proyectos', { CSV_PROYECTOS_URL: URL_HIS }), URL_HIS);
-  assert.equal(enlaceDe('proyectos', { CSV_URL: URL_PUB }), '');                 // con el enlace publicado no hay hoja de dónde tomarla
+  const P = { hallazgos: 123 };
+  assert.match(enlaceDe('hallazgos', {}, P), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=123$/);
+  assert.equal(enlaceDe('hallazgos', { CSV_URL: URL_EDIT }, P), `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=123`);
+  assert.equal(enlaceDe('hallazgos', { CSV_HALLAZGOS_URL: URL_HIS }, P), URL_HIS);
+  assert.equal(enlaceDe('hallazgos', { CSV_URL: URL_PUB }, P), '');               // con el enlace publicado no hay hoja de dónde tomarla
   assert.equal(enlaceDe('historial', {}), '');
 });
 
@@ -178,7 +179,6 @@ test('registro: rechaza lo que rompe las reglas del plan, sin escribir', async (
   const casos = [
     [{ ...TORRE, evidencia: '' }, 422, /evidencia/],                                                       // aprobación sin evidencia
     [{ ...TORRE, anterior: 0.5 }, 409, /cambió a 75%/],                                                    // la hoja cambió
-    [{ ...TORRE, criterio: 'comparativos', valor: 0.2, anterior: 0 }, 422, /Requiere Criticidad al 100%/],  // requisito
     [{ ...TORRE, valor: 0.5, evidencia: '' }, 422, /motivo/],                                              // hacia atrás sin motivo
     [{ ...TORRE, valor: 0.6 }, 422, /no es un hito/],
     [{ ...TORRE, condominio: 'No existe' }, 404, /No encontré/],

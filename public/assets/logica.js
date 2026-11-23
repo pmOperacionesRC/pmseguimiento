@@ -232,52 +232,6 @@ function validarRegistro(vals, i, valor) {
   return { ok: true, nivel, retroceso, pideEvidencia: !retroceso && !!(nivel && nivel.aprobacion), pideNota: retroceso };
 }
 
-// ---------- Proyectos (pestaña «Proyectos» de la hoja: una fila por proyecto) ----------
-
-const PCOLS = {
-  condominio: ['condominio', 'nombre', 'inmueble'],
-  numero: ['numero', 'no', 'no.', 'num', 'folio', '#'],
-  titulo: ['titulo', 'proyecto', 'nombre del proyecto', 'descripcion'],
-  estado: ['estado', 'estatus', 'status'],
-};
-
-/**
- * Lee la pestaña «Proyectos» y la une con los condominios por nombre (sin importar acentos ni mayúsculas).
- * Estado vacío cuenta como «Activo»; Terminado, Cancelado o En pausa no son activos.
- * @param {string[][]} tabla  filas crudas de la pestaña (encabezado en la primera)
- * @param {object[]}   rows   condominios interpretados (construir)
- * @returns {{ configurada: boolean, porFila: Map<number, object[]>, sinCondominio: object[], activos: number, total: number }}
- *   porFila: id del condominio → sus proyectos activos ({ numero, titulo, estado }) ordenados por número
- */
-function leerProyectos(tabla, rows = []) {
-  const out = { configurada: false, porFila: new Map(), sinCondominio: [], activos: 0, total: 0 };
-  const filas = (tabla || []).filter(f => f && f.some(c => String(c ?? '').trim() !== ''));
-  if (!filas.length) return out;
-  const h = filas[0].map(norm);
-  const col = alias => alias.map(a => h.indexOf(norm(a))).find(i => i >= 0) ?? -1;
-  const i = { condominio: col(PCOLS.condominio), numero: col(PCOLS.numero), titulo: col(PCOLS.titulo), estado: col(PCOLS.estado) };
-  if (i.condominio < 0 || (i.numero < 0 && i.titulo < 0)) return out;
-  out.configurada = true;
-  const porNombre = new Map(rows.map(r => [norm(r.nombre), r]));
-  for (const f of filas.slice(1)) {
-    const t = k => (i[k] >= 0 ? String(f[i[k]] ?? '').trim() : '');
-    const p = { condominio: t('condominio'), numero: t('numero'), titulo: t('titulo'), estado: t('estado') || 'Activo' };
-    if (!p.numero && !p.titulo) continue;
-    p.activo = !/termin|conclu|cerrad|cancel|pausa|suspend/.test(norm(p.estado));
-    out.total++;
-    const r = porNombre.get(norm(p.condominio));
-    if (!r) { out.sinCondominio.push(p); continue; }
-    if (!p.activo) continue;
-    out.activos++;
-    if (!out.porFila.has(r.id)) out.porFila.set(r.id, []);
-    out.porFila.get(r.id).push(p);
-  }
-  for (const l of out.porFila.values()) l.sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }) || a.titulo.localeCompare(b.titulo, 'es'));
-  return out;
-}
-
-const proyectoTxt = p => [p.numero, p.titulo].filter(Boolean).join(' · ');
-
 // ---------- Estados ----------
 
 function clasificar(r, hoy) {
@@ -422,6 +376,26 @@ function porFechaLimite(a, b) {
  *   enManos          = Map actor → condominios con trabajo abierto cuyo siguiente paso le toca
  *   aprobaciones     = Map aprobador → condominios esperando su aprobación (por fecha límite)
  */
+/**
+ * Aprobador → condominios cuyo siguiente hito en ALGÚN criterio es una puerta de aprobación (por fecha límite).
+ * Sin requisitos entre criterios, una puerta puede estar pendiente aunque no sea el siguiente paso de la ruta principal
+ * (p. ej., la decisión de la mesa directiva sobre comparativos mientras avanza el presupuesto).
+ */
+function pendientesDeAprobar(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    ETAPAS.forEach((e, i) => {
+      if (r.vals[i] >= 1 - EPS) return;
+      const nv = nivelSiguiente(e, r.vals[i]);
+      if (!nv || !nv.aprobacion) return;
+      if (!m.has(nv.hace)) m.set(nv.hace, []);
+      if (!m.get(nv.hace).includes(r)) m.get(nv.hace).push(r);
+    });
+  }
+  for (const l of m.values()) l.sort(porFechaLimite);
+  return m;
+}
+
 function analizar(rows, sel = TODOS) {
   const n = rows.length;
   const pesoSel = pesoDe(sel);
@@ -438,22 +412,28 @@ function analizar(rows, sel = TODOS) {
       requisitos: deps.map(d => ETAPAS[d].label), aporte: n ? ((+e.peso || 0) * suma / n) / pesoSel : 0,
     };
   });
-  let cuello = null;
+  // Cuello: el criterio donde más condominios esperan con sus requisitos listos. Sin requisitos configurados,
+  // el criterio con más condominios iniciados y sin cerrar (ahí se acumula el trabajo).
+  let cuello = null, cuelloPor = 'espera';
   funnel.forEach(f => { if (f.espera > 0 && (!cuello || f.espera > cuello.espera)) cuello = f; });
+  if (!cuello && funnel.every(f => f.espera === null)) {
+    cuelloPor = 'proceso';
+    funnel.forEach(f => { if (f.proceso > 0 && (!cuello || f.proceso > cuello.proceso)) cuello = f; });
+  }
   const sinSalida = funnel.find(f => f.espera > 0 && f.completo === 0) || null;
   const ultima = sel[sel.length - 1];
   const abiertos = rows.filter(r => r.paso && (r.activo === true || r.vals.some(v => v > 0)));
   const conCompromiso = rows.filter(r => r.compromiso);
   const cuenta = k => rows.filter(r => r.estado === k).length;
   return {
-    n, funnel, cuello, sinSalida, sel, parcial: sel.length < K, pesoSel,
+    n, funnel, cuello, cuelloPor, sinSalida, sel, parcial: sel.length < K, pesoSel,
     avance: n ? rows.reduce((a, r) => a + r.avance, 0) / n : 0,
     entregados: rows.filter(r => r.completo).length,
     enElaboracion: rows.filter(r => r.vals[ultima] > 0 && r.vals[ultima] < 1 - EPS).length,
     conAvance: rows.filter(r => r.avance > 0).length,
     abiertos: abiertos.length,
     enManos: agrupar(abiertos, r => r.paso.hace),
-    aprobaciones: agrupar(rows.filter(r => r.paso && r.paso.aprobacion), r => r.paso.hace),
+    aprobaciones: pendientesDeAprobar(rows),
     conFechaLimite: rows.filter(r => r.fechaLimite).length,
     conFechas: CONFIG.estadosDeTiempo && conCompromiso.length > 0,
     conCompromiso: conCompromiso.length,
@@ -586,5 +566,4 @@ export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
   nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea,
-  leerProyectos, proyectoTxt,
 };

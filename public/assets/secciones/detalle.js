@@ -1,10 +1,9 @@
 // Detalle: tabla ordenable y con búsqueda de todos los condominios del alcance. Pensada para el PM y gerencias.
 // Columnas fijas: estado, condominio, siguiente paso, quién lo hace, criterios elegidos y avance.
-// Columnas que aparecen solas si existen en la hoja: ID, próxima y última asamblea, proyectos activos (pestaña «Proyectos»),
-// complejidad, administrador, ciudad, responsable,
+// Columnas que aparecen solas si existen en la hoja: ID, próxima y última asamblea, complejidad, administrador, ciudad, responsable,
 // bloqueo y siguiente acción (y compromiso / desviación solo con estados de tiempo encendidos).
 // Orden inicial: fecha límite más próxima (próxima asamblea − 7 días) si la hoja la tiene; si no, mayor avance.
-import { ETAPAS, ESTADOS, norm, pctTxt, leerProyectos, proyectoTxt } from '../logica.js';
+import { ETAPAS, ESTADOS, norm, pctTxt } from '../logica.js';
 import { esc, fmtFecha, chip, muestra, pasoTxt, hitoTxt, actorTag } from '../nucleo/ui.js';
 
 const local = { orden: null, q: '', comp: '', ctx: null };
@@ -13,7 +12,7 @@ const COMPLEJIDADES = ['Baja', 'Media', 'Alta'];
 // Días a la fecha límite (asamblea − 7) dicho corto, para la columna de la próxima asamblea.
 const limiteTxt = d => d == null ? '' : d === 0 ? 'límite hoy' : d > 0 ? `límite en ${d} ${d === 1 ? 'día' : 'días'}` : `límite vencido hace ${-d} ${d === -1 ? 'día' : 'días'}`;
 
-function columnas(D, A, CONFIG, P) {
+function columnas(D, A, CONFIG) {
   const idx = D.idx, c = [];
   if (idx.id >= 0) c.push({ k: 'clave', t: 'ID', v: r => norm(r.clave) || '~', h: r => esc(r.clave), cls: 'id' });
   c.push(
@@ -32,8 +31,6 @@ function columnas(D, A, CONFIG, P) {
   );
   if (idx.asamblea >= 0) c.push({ k: 'limite', t: 'Próxima asamblea', v: r => r.diasLimite ?? Infinity, h: r => r.asamblea ? `${esc(fmtFecha(r.asamblea))} <span class="est">${esc(limiteTxt(r.diasLimite))}</span>` : '—' });
   if (idx.ultimaAsamblea >= 0) c.push({ k: 'ultima', t: 'Última asamblea', v: r => r.ultimaAsamblea ? -r.ultimaAsamblea.getTime() : Infinity, h: r => esc(r.ultimaAsamblea ? fmtFecha(r.ultimaAsamblea) : '—') });
-  if (P.configurada) c.push({ k: 'proyectos', t: 'Proyectos activos', v: r => (P.porFila.get(r.id) || []).length, cls: 'r',
-    h: r => { const l = P.porFila.get(r.id) || []; return l.length ? `<span title="${esc(l.map(proyectoTxt).join('\n'))}">${l.length}</span>` : '—'; } });
   if (idx.actividades >= 0) c.push({ k: 'complejidad', t: 'Complejidad', v: r => r.actividades ?? -1, h: r => r.complejidad ? `${r.complejidad} <span class="est">${r.actividades} act.</span>` : '—' });
   if (idx.administrador >= 0) c.push({ k: 'administrador', t: 'Administrador', v: r => norm(r.administrador) || '~', h: r => esc(r.administrador), cls: 'txt' });
   if (idx.ciudad >= 0) c.push({ k: 'ciudad', t: 'Ciudad', v: r => norm(r.ciudad) || '~', h: r => esc(r.ciudad), cls: 'txt' });
@@ -48,8 +45,8 @@ function columnas(D, A, CONFIG, P) {
 }
 
 function tabla(el) {
-  const { D, filas, A, CONFIG, hojas } = local.ctx;
-  const cols = columnas(D, A, CONFIG, leerProyectos(hojas && hojas.proyectos, D.rows));
+  const { D, filas, A, CONFIG } = local.ctx;
+  const cols = columnas(D, A, CONFIG);
   const orden = local.orden || (D.idx.asamblea >= 0 ? { col: 'limite', dir: 1 } : { col: 'avance', dir: -1 });
   const col = cols.find(c => c.k === orden.col) || cols.find(c => c.k === 'avance');
   const q = norm(local.q);
@@ -70,7 +67,6 @@ export default {
   id: 'detalle',
   pestana: 'detalle',
   marco: false,
-  hojas: ['proyectos'],          // para la columna «Proyectos activos» (pestaña «Proyectos» de la hoja)
   titulo: 'Detalle por condominio',
   descripcion: 'Tabla ordenable con siguiente paso, quién lo hace, criterios, fecha límite y bloqueos.',
 
