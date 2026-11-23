@@ -3,7 +3,8 @@
 // demuestra. Un botón registra el siguiente hito; «Corregir» elige otro (hacia atrás pide el motivo).
 // El servidor (api/registrar.js) revisa quién registra y aplica las mismas reglas que esta pantalla
 // (logica.js › validarRegistro); luego lo guarda en la hoja: el porcentaje y una fila en la pestaña «Hitos».
-// Activación (una vez) y claves por persona: docs/MANUAL.md, 3.5. Sin activar, la pestaña sirve como lista de verificación.
+// Activación (una vez) y claves por persona: docs/MANUAL.md, 3.5. Sin activar, la pestaña se oculta del menú; entrando por
+// …/#registrar sirve como lista de verificación.
 import { ETAPAS, pctTxt, validarRegistro, nivelSiguiente } from '../logica.js';
 import { esc, actorTag, diasTxt, pasoTxt, hitoTxt, store, muestra } from '../nucleo/ui.js';
 
@@ -40,6 +41,9 @@ async function consultar() {
   if (status === 200) { S.estado = j; S.nombre = j.nombre || ''; }
   else if (status === 401) { olvidar(); S.estado = { activo: true, falta: [] }; S.msg = { tipo: 'error', texto: 'La clave guardada ya no es válida: escríbela de nuevo.' }; }
   else S.estado = { activo: false, falta: [], error: j.error || 'No pude consultar el registro.' };
+  // Sin activar, la pestaña se oculta (Dirección no ve un aviso técnico). Sigue disponible en …/#registrar.
+  const boton = document.getElementById('tab-registrar');
+  if (boton) boton.hidden = !S.estado.activo && location.hash !== '#registrar';
   pintar();
 }
 

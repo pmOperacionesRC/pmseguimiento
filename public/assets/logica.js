@@ -18,6 +18,7 @@ const COLS = {
   activo:        { label: 'Activo PM',                alias: ['activo pm', 'activo', 'frente activo'] },
   nombre:        { label: 'Condominio',               alias: ['condominio', 'nombre', 'inmueble'], requerida: true },
   administrador: { label: 'Administrador',            alias: ['administrador', 'administradora', 'admin'] },
+  ciudad:        { label: 'Ciudad',                   alias: ['ciudad', 'plaza', 'zona', 'region'] },
   asamblea:      { label: 'Fecha asamblea',           alias: ['fecha asamblea', 'fecha de asamblea', 'asamblea'] },
   actividades:   { label: 'Actividades ruta crítica', alias: ['actividades ruta critica', 'actividades de la ruta critica', 'actividades'] },
   ultimoAC:      { label: 'Ultimo AC',                alias: ['ultimo ac', 'fecha ultimo ac', 'ultimo analisis de criticidad'] },
@@ -86,6 +87,40 @@ function parseDate(v) {
 }
 
 const soloFecha = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** Día y mes sin año → la fecha más cercana a hoy (año anterior, actual o siguiente). */
+function cercana(d, mes, y, hoy) {
+  if (y) return mkDate(y, mes, d);
+  return [hoy.getFullYear() - 1, hoy.getFullYear(), hoy.getFullYear() + 1].map(a => mkDate(a, mes, d)).filter(Boolean)
+    .sort((a, b) => Math.abs(a - hoy) - Math.abs(b - hoy))[0] || null;
+}
+
+/**
+ * Fecha de asamblea tal como se escribe en la hoja. Además de las fechas formales (parseDate) acepta texto:
+ * «20 nov», «Jueves 19 de Nov», «25/26 Noviembre», «3 de diciembre 2026», «03/12». Sin año, toma el más cercano a hoy.
+ * Si la celda trae varias fechas, usa la más temprana (la fecha límite queda del lado seguro) y lo marca.
+ * @returns {{ fecha: Date|null, texto: boolean, varias: boolean }}  texto = no venía como fecha formal (se avisa en Calidad)
+ */
+function fechaAsamblea(v, hoy = new Date()) {
+  const s = String(v ?? '').trim();
+  if (!s) return { fecha: null, texto: false, varias: false };
+  const formal = parseDate(s);
+  if (formal) return { fecha: formal, texto: false, varias: false };
+  const n = norm(s), fechas = [];
+  const conMes = /(\d{1,2})(?:\s*(?:\/|-|y|o|al)\s*\d{1,2})*\s*(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)[a-z]*\.?(?:\s*(?:de|del)?\s*(\d{4}))?/g;
+  for (const m of n.matchAll(conMes)) fechas.push(cercana(+m[1], MESES.indexOf(m[2].slice(0, 3)) + 1, m[3] ? +m[3] : null, hoy));
+  if (!fechas.length) {
+    for (const m of n.matchAll(/(?:^|[^\d\/])(\d{1,2})\/(\d{1,2})(?![\d\/])/g)) {
+      fechas.push(CONFIG.formatoFecha === 'MDY' ? cercana(+m[2], +m[1], null, hoy) : cercana(+m[1], +m[2], null, hoy));
+    }
+  }
+  const validas = fechas.filter(Boolean).sort((a, b) => a - b);
+  return { fecha: validas[0] || null, texto: true, varias: validas.length > 1 };
+}
+
+/** «*», «-», «n/a»… en una celda de texto cuentan como vacío. */
+const vacioSiMarca = t => (/^([-*—.?x]+|n\/?a|pendiente)$/i.test(t) ? '' : t);
 
 function mapearColumnas(header) {
   const h = header.map(norm);
@@ -249,7 +284,7 @@ function construir(tabla, hoy) {
     const avance = totalHoja ?? avanceCalc;
     let actual = vals.findIndex(v => v < 1 - EPS); if (actual < 0) actual = K;
     // Fechas: asamblea → fecha límite (solo ordena) · último análisis → vigencia · inicio/compromiso → estados de tiempo
-    const asamblea = parseDate(txt(r, idx.asamblea));
+    const asambleaRaw = txt(r, idx.asamblea), fa = fechaAsamblea(asambleaRaw, hoyDia), asamblea = fa.fecha;
     const fechaLimite = asamblea ? new Date(asamblea.getTime() - CONFIG.diasAntesDeAsamblea * DIA) : null;
     const ultimoAC = parseDate(txt(r, idx.ultimoAC));
     const inicio = CONFIG.estadosDeTiempo ? parseDate(txt(r, idx.inicio)) : null;
@@ -262,8 +297,8 @@ function construir(tabla, hoy) {
       id: rows.length, fila, nombre, nombreRaw, clave: txt(r, idx.id),
       activo: idx.activo >= 0 ? parseBool(cell(r, idx.activo)) : true,
       etapas, vals, avance, avanceCalc, totalHoja, actual, completo: actual >= K,
-      administrador: txt(r, idx.administrador),
-      asamblea, fechaLimite, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
+      administrador: vacioSiMarca(txt(r, idx.administrador)), ciudad: vacioSiMarca(txt(r, idx.ciudad)),
+      asamblea, asambleaRaw, asambleaTexto: fa.texto, asambleaVarias: fa.varias, fechaLimite, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
       actividades: isNaN(nAct) ? null : nAct, complejidad: complejidadDe(isNaN(nAct) ? null : nAct),
       ultimoAC, analisisVencido: !!(ultimoAC && ultimoAC < vigencia),
       inicio, compromiso, provisional,
@@ -417,6 +452,9 @@ function revisarCalidad(D) {
       return [`${r.nombre}: ${e.label} ${pctTxt(v)} (niveles: ${e.niveles.map(nv => Math.round(nv.valor * 100)).join(' · ')}%)`];
     })));
 
+  if (idx.asamblea >= 0) add('warn', 'Fecha de asamblea escrita como texto', 'El tablero la interpretó como se indica y con eso calcula la fecha límite. Captúrala como fecha (03/12/2026) y deja los comentarios en otra columna. Si la celda trae varias fechas, se usa la más temprana.',
+    rows.filter(r => r.asambleaTexto).map(r => `${r.nombre}: «${r.asambleaRaw}» → ${r.asamblea ? r.asamblea.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.asambleaVarias ? ' (había varias fechas)' : '') : 'no se reconoce'}`));
+
   if (idx.ultimoAC >= 0) add('warn', `Análisis de criticidad de más de ${CONFIG.vigenciaAnalisisMeses} meses`, 'El plan se basaría en un diagnóstico vencido. Programa un nuevo recorrido antes de cerrar la ruta crítica.',
     rows.filter(r => r.analisisVencido).map(r => `${r.nombre}: último análisis ${r.ultimoAC.toLocaleDateString('es-MX')}`));
 
@@ -487,5 +525,5 @@ function pronostico(serie) {
 export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
-  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro,
+  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea,
 };

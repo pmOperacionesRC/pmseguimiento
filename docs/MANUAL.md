@@ -1,7 +1,7 @@
 # Manual del tablero de Planeación Operativa Anual
 
 **RealCity México · Mantenimiento y Conservación · PMO**
-Versión 7.5 · noviembre 2026 · Responsable: PM de Proyectos
+Versión 7.6 · noviembre 2026 · Responsable: PM de Proyectos
 
 Este manual es para quien usa y alimenta el tablero: Dirección y el PM. Lo técnico (código, publicación, variables) está en `README.md`. La pestaña **Guía** del tablero repite en corto las definiciones de este manual.
 
@@ -83,9 +83,10 @@ Comparativos              Sí             Porcentaje (4.2)          40%         
 Cronograma                Sí             Nivel de la lista (4.2)   50%             Criterio 4 · peso 10%
 Presupuesto               Sí             Nivel de la lista (4.2)   20%             Criterio 5 · peso 30%
 Entregable                Sí             FÓRMULA, no se escribe    41%             Avance total del condominio
-ID                        Recomendada    Texto único               RC-001          Llave para Asana e historial
+ID                        Recomendada    Texto único               RC-001          Llave para Asana e historial (no la ciudad)
 Administrador             Recomendada    Texto                     Lic. Gómez      Detalle y Requiere decisión
-Fecha asamblea            Recomendada    AAAA-MM-DD o DD/MM/AAAA   2026-11-27      Fecha límite = asamblea − 7 días (ordena)
+Ciudad                    Opcional       Texto                     CDMX            Columna en Detalle (también «Plaza» o «Zona»)
+Fecha asamblea            Recomendada    DD/MM/AAAA                03/12/2026      Fecha límite = asamblea − 7 días (ordena)
 Actividades ruta crítica  Recomendada    Número entero             12              Complejidad (Baja ≤ 5 · Media ≤ 15 · Alta)
 Ultimo AC                 Opcional       Fecha                     9 de abril 2026 Avisa si el análisis tiene más de 12 meses
 Responsable               Opcional       Texto                     Ing. Pérez      Detalle
@@ -95,6 +96,8 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ```
 
 «Fecha inicio» y «Fecha compromiso» solo se usan si se encienden los estados de tiempo (4.5).
+
+**Fecha asamblea escrita como texto** («20 nov», «Jueves 19 de Nov», «25/26 Noviembre»): el tablero la entiende (sin año, toma el más cercano a hoy; con varias fechas, la más temprana) y la marca en Calidad de datos para que se capture como fecha. Los comentarios («Informativa…», «Ordinaria…») van en otra columna. «*», «-» o «n/a» en Administrador o Ciudad cuentan como vacío.
 
 ### 3.2 Reglas de captura
 
@@ -165,7 +168,7 @@ Las aprobaciones ★ piden evidencia              Enlace o referencia del correo
 Si alguien cambió el dato mientras registrabas  No escribe nada: actualiza y revisa
 ```
 
-**Quién registra qué:** el trabajo, quien lo hizo o el PM; las aprobaciones ★, siempre el PM. La columna «Registró» de «Hitos» deja constancia de cada persona. Mientras el registro no esté activado (3.5), la pestaña sirve como lista de verificación y la captura sigue en la hoja.
+**Quién registra qué:** el trabajo, quien lo hizo o el PM; las aprobaciones ★, siempre el PM. La columna «Registró» de «Hitos» deja constancia de cada persona. Mientras el registro no esté activado (3.5), la pestaña no aparece en el menú (se abre con …/#registrar y sirve como lista de verificación) y la captura sigue en la hoja.
 
 ### 3.5 Activar el registro (una vez, unos 15 minutos)
 
@@ -525,4 +528,6 @@ v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
 v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
       bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
+v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,
+      textos para Dirección
 ```

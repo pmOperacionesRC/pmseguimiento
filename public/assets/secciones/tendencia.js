@@ -21,12 +21,8 @@ function dibujar(el, { filas, hojas, errores, A }) {
   if (serie.length < 2) {
     const uno = serie.length === 1 ? `<p>Hay 1 foto (${esc(fmtFecha(serie[0].fecha))}). La curva aparece desde la segunda.</p>` : '';
     el.innerHTML = `<div class="trend-empty">${uno}
-      <p>Sin historial no hay tendencia ni fecha estimada de cierre: la hoja solo guarda el estado de hoy.${errores[nombre] ? ` <b>No se pudo leer el historial:</b> ${esc(errores[nombre])}` : ''}</p>
-      <ol>
-        <li>En la hoja, crea la pestaña «Historial» con las mismas columnas y una columna «Fecha» al inicio.</li>
-        <li>Cada viernes, copia las filas de seguimiento al final de «Historial» (pegar solo valores) con la fecha del día.</li>
-        <li>Estando en la pestaña «Historial», copia el enlace del navegador y pide a quien administra el tablero que la conecte (una sola vez).</li>
-      </ol></div>`;
+      <p>La tendencia y la fecha estimada de cierre aparecen cuando haya al menos dos cortes semanales del avance.${errores[nombre] ? ` <b>No se pudo leer el historial:</b> ${esc(errores[nombre])}` : ''}</p>
+      <p class="decide">Cómo activarla: manual, sección 3.3 (pestaña «Historial» de la hoja).</p></div>`;
     return;
   }
   const W = Math.max(300, el.clientWidth || 600), H = 220, ml = 40, mr = 64, mt = 14, mb = 28;

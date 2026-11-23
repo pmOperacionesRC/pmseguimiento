@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, ACTORES } from '../public/assets/config.js';
-import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro } from '../public/assets/logica.js';
+import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro, fechaAsamblea } from '../public/assets/logica.js';
 import { TABLA, POA } from './fixture.js';
 
 const HOY = new Date(2026, 9, 10);
@@ -235,4 +235,24 @@ test('calidad: un criterio al 100% exige sus dependencias al 100%', () => {
   const t = [['Condominio', 'Criticidad', 'Fichas Técnicas', 'Comparativos', 'Cronograma', 'Presupuesto'], ['Prisa', '100%', '100%', '100%', '50%', '100%']];
   const i = revisarCalidad(construir(t, HOY)).find(x => x.titulo === 'Avance sin su requisito');
   assert.deepEqual(i.afectados, ['Prisa: Presupuesto 100% requiere Cronograma ≥ 100% (tiene 50%)']);
+});
+
+test('fecha de asamblea: acepta cómo se escribe en la hoja y avisa cuando no es una fecha formal', () => {
+  const hoy = new Date(2026, 10, 23);
+  const f = v => { const r = fechaAsamblea(v, hoy); return [r.fecha && r.fecha.toISOString().slice(0, 10), r.texto, r.varias]; };
+  const iso = (y, m, d) => new Date(y, m - 1, d).toISOString().slice(0, 10);
+  assert.deepEqual(f('03/12/2026'), [iso(2026, 12, 3), false, false]);
+  assert.deepEqual(f('20 nov'), [iso(2026, 11, 20), true, false]);
+  assert.deepEqual(f('Jueves 19 de Nov'), [iso(2026, 11, 19), true, false]);
+  assert.deepEqual(f('25/26 Noviembre'), [iso(2026, 11, 25), true, false]);
+  assert.deepEqual(f('Informativa Sab 28 de Nov / 03 o 5 de Diciembre Asamblea Ordinaria'), [iso(2026, 11, 28), true, true]);
+  assert.deepEqual(f('15 de enero'), [iso(2027, 1, 15), true, false]);                 // sin año: la más cercana a hoy
+  assert.deepEqual(f('03/12'), [iso(2026, 12, 3), true, false]);
+  assert.deepEqual(f('por definir'), [null, true, false]);
+  assert.deepEqual(f(''), [null, false, false]);
+  const t = [['Condominio', 'Criticidad', 'Fecha Asamblea', 'Administrador', 'ID'], ['Uno', '0%', '20 nov', '*', 'cdmx'], ['Dos', '0%', 'por definir', 'Ana', 'cdmx']];
+  const D = construir(t, hoy);
+  assert.deepEqual([D.rows[0].diasLimite, D.rows[0].administrador, D.rows[1].administrador], [-10, '', 'Ana']);
+  const i = revisarCalidad(D).find(x => x.titulo === 'Fecha de asamblea escrita como texto');
+  assert.deepEqual(i.afectados, ['Uno: «20 nov» → 20 nov 2026', 'Dos: «por definir» → no se reconoce']);
 });

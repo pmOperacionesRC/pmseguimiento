@@ -1,6 +1,6 @@
 // Detalle: tabla ordenable y con búsqueda de todos los condominios del alcance. Pensada para el PM y gerencias.
 // Columnas fijas: estado, condominio, siguiente paso, quién lo hace, criterios elegidos y avance.
-// Columnas que aparecen solas si existen en la hoja: ID, fecha límite, complejidad, administrador, responsable,
+// Columnas que aparecen solas si existen en la hoja: ID, fecha límite, complejidad, administrador, ciudad, responsable,
 // bloqueo y siguiente acción (y compromiso / desviación solo con estados de tiempo encendidos).
 // Orden inicial: fecha límite más próxima si la hoja tiene «Fecha asamblea»; si no, mayor avance.
 import { ETAPAS, ESTADOS, norm, pctTxt } from '../logica.js';
@@ -29,6 +29,7 @@ function columnas(D, A, CONFIG) {
   if (idx.asamblea >= 0) c.push({ k: 'limite', t: 'Fecha límite', v: r => r.diasLimite ?? Infinity, h: r => r.fechaLimite ? `${esc(fmtFecha(r.fechaLimite))} <span class="est">${esc(diasTxt(r.diasLimite))}</span>` : '—' });
   if (idx.actividades >= 0) c.push({ k: 'complejidad', t: 'Complejidad', v: r => r.actividades ?? -1, h: r => r.complejidad ? `${r.complejidad} <span class="est">${r.actividades} act.</span>` : '—' });
   if (idx.administrador >= 0) c.push({ k: 'administrador', t: 'Administrador', v: r => norm(r.administrador) || '~', h: r => esc(r.administrador), cls: 'txt' });
+  if (idx.ciudad >= 0) c.push({ k: 'ciudad', t: 'Ciudad', v: r => norm(r.ciudad) || '~', h: r => esc(r.ciudad), cls: 'txt' });
   if (CONFIG.estadosDeTiempo && (idx.compromiso >= 0 || idx.inicio >= 0)) {
     c.push({ k: 'compromiso', t: 'Compromiso', v: r => r.compromiso ? r.compromiso.getTime() : Infinity, h: r => esc(fmtFecha(r.compromiso)) + (r.provisional ? ' <span class="est">(estándar)</span>' : '') });
     if (idx.inicio >= 0) c.push({ k: 'desv', t: 'Desv. vs plan', v: r => r.desv ?? Infinity, h: r => r.desv == null ? '—' : `${r.desv >= 0 ? '+' : ''}${(r.desv * 100).toFixed(0)} pp`, cls: 'r' });
@@ -81,7 +82,7 @@ export default {
     el.querySelector('table').addEventListener('click', ev => {
       const b = ev.target.closest('[data-sort]'); if (!b || !local.ctx) return;
       const k = b.dataset.sort, actual = local.orden || {};
-      local.orden = actual.col === k ? { col: k, dir: -actual.dir } : { col: k, dir: ['nombre', 'estado', 'limite', 'paso', 'hace', 'clave', 'administrador'].includes(k) ? 1 : -1 };
+      local.orden = actual.col === k ? { col: k, dir: -actual.dir } : { col: k, dir: ['nombre', 'estado', 'limite', 'paso', 'hace', 'clave', 'administrador', 'ciudad'].includes(k) ? 1 : -1 };
       tabla(el);
     });
     el.querySelector('#buscar').addEventListener('input', ev => { local.q = ev.target.value; if (local.ctx) tabla(el); });
