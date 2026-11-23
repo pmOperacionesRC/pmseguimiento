@@ -1,0 +1,19 @@
+{
+  "name": "tablero-criticidad-realcity",
+  "version": "7.6.0",
+  "private": true,
+  "description": "Tablero de la Planeación Operativa Anual (RealCity México). Vercel + hoja de Google.",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/functions": "^3.9.11"
+  },
+  "devDependencies": {
+    "jsdom": "^25.0.1"
+  }
+}
