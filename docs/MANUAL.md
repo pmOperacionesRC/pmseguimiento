@@ -71,6 +71,8 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
 
 ### 3.1 Columnas (encabezado en la fila 1, una fila por condominio)
 
+**La hoja se explica sola:** cada encabezado tiene una nota (pasa el cursor) con qué mide, quién lo captura y su alcance; los colores dicen quién llena cada columna (gris: datos del condominio · azul: PM · verde: Administrador · gris claro en cursiva: se calcula, no escribir). La pestaña **«Guía de captura»** de la hoja reúne todo: columnas, escalas de cada criterio y reglas. Lo marcado [por confirmar] espera la definición del PM.
+
 No importan acentos ni mayúsculas en los nombres de columna. Las opcionales se activan solas en el tablero en cuanto existen; agrégalas **al final**.
 
 ```
@@ -109,7 +111,7 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ✔ Los hitos se registran en la pestaña «Registrar» (3.4): pone el porcentaje correcto, la fecha y la evidencia
 ✔ A mano en la hoja solo: condominios nuevos, Activo PM, ID, Administrador, Fecha asamblea, Actividades,
   Bloqueo, Siguiente acción, y porcentajes intermedios de Fichas o Comparativos (son continuos)
-✔ Si capturas un porcentaje a mano, elige el nivel de la lista (validación de datos con los niveles de 4.2)
+✔ En los criterios, elige de la lista: la celda queda como «40% · Contratos, pólizas y recibos (Adm.)», así que se lee qué significa el porcentaje. El tablero toma el número del inicio. Fichas y Comparativos aceptan además un porcentaje intermedio (35%)
 ✔ Fichas y Comparativos: porcentaje continuo (proporción de fichas; promedio de las actividades de la ruta crítica)
 ✔ Escribe 0% cuando un criterio no ha iniciado (una celda vacía se marca como error)
 ✔ Un condominio por fila, nombre e ID únicos, sin espacios al final
@@ -121,7 +123,7 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ✘ No edites la pestaña «Hitos» ni cambies el orden de sus columnas (3.6)
 ```
 
-**Lista de niveles en la hoja.** Selecciona la columna › Datos › Validación de datos › Menú desplegable con los porcentajes del criterio (Criticidad y Cronograma: 0%, 25%, 50%, 75%, 100%; Presupuesto: 0%, 20%, 40%, 60%, 80%, 100%; Comparativos y Fichas: porcentaje libre) › «Rechazar la entrada».
+**Listas de la hoja.** Ya están puestas en las columnas de los criterios y salen de la misma configuración que el tablero (4.2). Si cambia una escala, se actualizan juntas la lista, la «Guía de captura» y el tablero; no las edites a mano. «Entregable» es una sola fórmula en la primera fila de datos que lee el número de cada etiqueta: no escribas en esa columna.
 
 **Fórmula de «Entregable».** Hoy cada fila tiene su fórmula. Para que las filas nuevas calculen solas, conviene sustituirlas por una sola fórmula en la celda del encabezado (H1), después de borrar las de H2 hacia abajo:
 
@@ -528,7 +530,8 @@ v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
 v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
       bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
-v7.7  Próxima y última asamblea; Presupuesto en 5 etapas (la 5 incluye la aprobación de gerencias); sin
+v7.7  Captura clara: listas con etiqueta («40% · …»), notas y colores en encabezados, pestaña «Guía de captura»;
+      próxima y última asamblea; Presupuesto en 5 etapas (la 5 incluye la aprobación de gerencias); sin
       requisitos entre criterios; ruta principal Criticidad → Presupuesto; toda puerta ★ pendiente en
       «Requiere decisión»
 v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,

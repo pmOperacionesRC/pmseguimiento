@@ -1,6 +1,6 @@
 // Cálculos del tablero: interpreta la hoja y obtiene cifras, estados, siguiente paso y revisiones de calidad.
 // No dibuja nada; lo usan la pantalla y las pruebas. Cada regla está explicada en docs/MANUAL.md (sección 4).
-import { CONFIG } from './config.js';
+import { CONFIG, ACTORES } from './config.js';
 
 const ETAPAS = CONFIG.etapas;
 const K = ETAPAS.length;
@@ -56,9 +56,28 @@ function parsePct(v) {
   if (typeof v === 'number') return isNaN(v) ? null : clamp01(v > 1 ? v / 100 : v);
   const s = String(v).trim().replace(/\s/g, '');
   if (!s) return null;
+  // Celda con etiqueta de la lista de la hoja: «40% · Contratos, pólizas y recibos (Adm.)» → 0.4
+  const conPct = s.match(/^(\d+(?:[.,]\d+)?)%/);
+  if (conPct) return clamp01(parseFloat(conPct[1].replace(',', '.')) / 100);
   const n = parseFloat(s.replace('%', '').replace(',', '.'));
   if (isNaN(n)) return null;
   return clamp01(s.endsWith('%') ? n / 100 : (n > 1 ? n / 100 : n));
+}
+
+// Abreviatura de quien hace cada hito, para las etiquetas de la hoja.
+const CORTO = { [ACTORES.pm]: 'PM', [ACTORES.admin]: 'Adm.', [ACTORES.dirOps]: 'Dir. Ops.', [ACTORES.mesa]: 'Mesa', [ACTORES.gerencias]: 'Gerencias' };
+
+/**
+ * Texto de la lista desplegable de la hoja para un nivel: «40% · Contratos, pólizas y recibos (Adm.)».
+ * Lo usan la «Guía de captura» de la hoja y el registro (escribe la etiqueta, no solo el número).
+ * @param {object} etapa  criterio de CONFIG.etapas
+ * @param {number} valor  0 o el valor de uno de sus niveles
+ */
+function etiquetaNivel(etapa, valor) {
+  if (!(valor > EPS)) return '0% · Sin iniciar';
+  const n = (etapa.niveles || []).find(x => Math.abs(x.valor - valor) < EPS);
+  const pct = `${Math.round(valor * 100)}%`;
+  return n ? `${pct} · ${n.hito}${n.aprobacion ? ' ★' : ''} (${CORTO[n.hace] || n.hace})` : pct;
 }
 
 /** TRUE/FALSE de una celda (acepta verdadero, sí, x…). Vacío o no reconocido → null. */
@@ -565,5 +584,5 @@ function pronostico(serie) {
 export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
-  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea,
+  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea, etiquetaNivel,
 };

@@ -13,7 +13,7 @@
 //   REGISTRO_SECRETO  la misma clave que la propiedad SECRETO del Apps Script
 //   REGISTRO_CLAVES   una clave por persona, separadas por «;»:  Aldo (PM)=clave-larga-1; Admin Norte=clave-larga-2
 import { timingSafeEqual, createHash } from 'node:crypto';
-import { ETAPAS, construir, validarRegistro, pctTxt } from '../public/assets/logica.js';
+import { ETAPAS, construir, validarRegistro, pctTxt, etiquetaNivel } from '../public/assets/logica.js';
 import { enlaceDe, aDescarga, descargar } from './hoja.js';
 
 const HOJA_BITACORA = 'Hitos';
@@ -132,7 +132,7 @@ export async function POST(request) {
     const pedido = {
       secreto: process.env.REGISTRO_SECRETO.trim(), gid, hojaBitacora: HOJA_BITACORA,
       fila: r.fila, columna: col + 1, columnaNombre: D.idx.nombre + 1, encabezado: String(encabezado).trim(),
-      condominio: r.nombre, esperado: r.vals[i], valor,
+      condominio: r.nombre, esperado: r.vals[i], valor, etiqueta: etiquetaNivel(e, valor),
       bitacora: [ahoraMX(), texto(r.clave, 50), texto(r.nombre, 200), texto(e.label), texto(hito), pctTxt(valor), pctTxt(r.vals[i]),
         fecha, texto(v.nivel ? v.nivel.hace : ''), texto(persona, 100), texto(evidencia), texto(nota)],
     };

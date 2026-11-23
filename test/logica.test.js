@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, ACTORES } from '../public/assets/config.js';
-import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro, fechaAsamblea } from '../public/assets/logica.js';
+import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro, fechaAsamblea, etiquetaNivel } from '../public/assets/logica.js';
 import { TABLA, POA } from './fixture.js';
 
 const HOY = new Date(2026, 9, 10);
@@ -252,4 +252,18 @@ test('asambleas: próxima (también con el encabezado anterior) y última; avisa
   const i = revisarCalidad(D).find(x => x.titulo === 'Fechas de asamblea por actualizar');
   assert.deepEqual(i.afectados, ['Dos: la próxima (20 nov 2026) ya pasó', 'Tres: la última (30 nov 2026) es posterior a hoy',
     'Cuatro: la última (12 dic 2026) es posterior a hoy', 'Cuatro: la última (12 dic 2026) es posterior a la próxima (10 dic 2026)']);
+});
+
+test('etiquetas de la hoja: se leen por su porcentaje y se generan desde la configuración', () => {
+  assert.equal(parsePct('40% · Contratos, pólizas y recibos (Adm.)'), 0.4);
+  assert.equal(parsePct('0% · Sin iniciar'), 0);
+  assert.equal(parsePct('1% · casi nada'), 0.01);                 // no se confunde con «1» = 100%
+  assert.equal(parsePct('12,5% · intermedio'), 0.125);
+  const pres = CONFIG.etapas.find(e => e.key === 'presupuesto');
+  assert.equal(etiquetaNivel(pres, 0.4), '40% · Contratos, pólizas y recibos (Adm.)');
+  assert.equal(etiquetaNivel(pres, 1), '100% · Correctivos y mejoras · aprobado ★ (Gerencias)');
+  assert.equal(etiquetaNivel(pres, 0), '0% · Sin iniciar');
+  assert.equal(etiquetaNivel(pres, 0.3), '30%');                   // fuera de la escala: solo el número
+  const D = construir([['Condominio', 'Presupuesto', 'Criticidad'], ['Uno', etiquetaNivel(pres, 0.6), '75% · Ruta crítica (PM)']], HOY);
+  assert.deepEqual(D.rows[0].vals.filter((v, i) => i === 0 || i === 4), [0.75, 0.6]);
 });
