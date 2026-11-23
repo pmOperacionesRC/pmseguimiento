@@ -19,7 +19,8 @@ const COLS = {
   nombre:        { label: 'Condominio',               alias: ['condominio', 'nombre', 'inmueble'], requerida: true },
   administrador: { label: 'Administrador',            alias: ['administrador', 'administradora', 'admin'] },
   ciudad:        { label: 'Ciudad',                   alias: ['ciudad', 'plaza', 'zona', 'region'] },
-  asamblea:      { label: 'Fecha asamblea',           alias: ['fecha asamblea', 'fecha de asamblea', 'asamblea'] },
+  asamblea:      { label: 'Próxima asamblea',         alias: ['proxima asamblea', 'fecha proxima asamblea', 'fecha de la proxima asamblea', 'fecha asamblea', 'fecha de asamblea', 'asamblea'] },
+  ultimaAsamblea: { label: 'Última asamblea',          alias: ['ultima asamblea', 'fecha ultima asamblea', 'fecha de la ultima asamblea'] },
   actividades:   { label: 'Actividades ruta crítica', alias: ['actividades ruta critica', 'actividades de la ruta critica', 'actividades'] },
   ultimoAC:      { label: 'Ultimo AC',                alias: ['ultimo ac', 'fecha ultimo ac', 'ultimo analisis de criticidad'] },
   responsable:   { label: 'Responsable',              alias: ['responsable', 'encargado', 'owner'] },
@@ -231,6 +232,52 @@ function validarRegistro(vals, i, valor) {
   return { ok: true, nivel, retroceso, pideEvidencia: !retroceso && !!(nivel && nivel.aprobacion), pideNota: retroceso };
 }
 
+// ---------- Proyectos (pestaña «Proyectos» de la hoja: una fila por proyecto) ----------
+
+const PCOLS = {
+  condominio: ['condominio', 'nombre', 'inmueble'],
+  numero: ['numero', 'no', 'no.', 'num', 'folio', '#'],
+  titulo: ['titulo', 'proyecto', 'nombre del proyecto', 'descripcion'],
+  estado: ['estado', 'estatus', 'status'],
+};
+
+/**
+ * Lee la pestaña «Proyectos» y la une con los condominios por nombre (sin importar acentos ni mayúsculas).
+ * Estado vacío cuenta como «Activo»; Terminado, Cancelado o En pausa no son activos.
+ * @param {string[][]} tabla  filas crudas de la pestaña (encabezado en la primera)
+ * @param {object[]}   rows   condominios interpretados (construir)
+ * @returns {{ configurada: boolean, porFila: Map<number, object[]>, sinCondominio: object[], activos: number, total: number }}
+ *   porFila: id del condominio → sus proyectos activos ({ numero, titulo, estado }) ordenados por número
+ */
+function leerProyectos(tabla, rows = []) {
+  const out = { configurada: false, porFila: new Map(), sinCondominio: [], activos: 0, total: 0 };
+  const filas = (tabla || []).filter(f => f && f.some(c => String(c ?? '').trim() !== ''));
+  if (!filas.length) return out;
+  const h = filas[0].map(norm);
+  const col = alias => alias.map(a => h.indexOf(norm(a))).find(i => i >= 0) ?? -1;
+  const i = { condominio: col(PCOLS.condominio), numero: col(PCOLS.numero), titulo: col(PCOLS.titulo), estado: col(PCOLS.estado) };
+  if (i.condominio < 0 || (i.numero < 0 && i.titulo < 0)) return out;
+  out.configurada = true;
+  const porNombre = new Map(rows.map(r => [norm(r.nombre), r]));
+  for (const f of filas.slice(1)) {
+    const t = k => (i[k] >= 0 ? String(f[i[k]] ?? '').trim() : '');
+    const p = { condominio: t('condominio'), numero: t('numero'), titulo: t('titulo'), estado: t('estado') || 'Activo' };
+    if (!p.numero && !p.titulo) continue;
+    p.activo = !/termin|conclu|cerrad|cancel|pausa|suspend/.test(norm(p.estado));
+    out.total++;
+    const r = porNombre.get(norm(p.condominio));
+    if (!r) { out.sinCondominio.push(p); continue; }
+    if (!p.activo) continue;
+    out.activos++;
+    if (!out.porFila.has(r.id)) out.porFila.set(r.id, []);
+    out.porFila.get(r.id).push(p);
+  }
+  for (const l of out.porFila.values()) l.sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }) || a.titulo.localeCompare(b.titulo, 'es'));
+  return out;
+}
+
+const proyectoTxt = p => [p.numero, p.titulo].filter(Boolean).join(' · ');
+
 // ---------- Estados ----------
 
 function clasificar(r, hoy) {
@@ -285,6 +332,7 @@ function construir(tabla, hoy) {
     let actual = vals.findIndex(v => v < 1 - EPS); if (actual < 0) actual = K;
     // Fechas: asamblea → fecha límite (solo ordena) · último análisis → vigencia · inicio/compromiso → estados de tiempo
     const asambleaRaw = txt(r, idx.asamblea), fa = fechaAsamblea(asambleaRaw, hoyDia), asamblea = fa.fecha;
+    const ultimaRaw = txt(r, idx.ultimaAsamblea), fu = fechaAsamblea(ultimaRaw, hoyDia);
     const fechaLimite = asamblea ? new Date(asamblea.getTime() - CONFIG.diasAntesDeAsamblea * DIA) : null;
     const ultimoAC = parseDate(txt(r, idx.ultimoAC));
     const inicio = CONFIG.estadosDeTiempo ? parseDate(txt(r, idx.inicio)) : null;
@@ -298,7 +346,8 @@ function construir(tabla, hoy) {
       activo: idx.activo >= 0 ? parseBool(cell(r, idx.activo)) : true,
       etapas, vals, avance, avanceCalc, totalHoja, actual, completo: actual >= K,
       administrador: vacioSiMarca(txt(r, idx.administrador)), ciudad: vacioSiMarca(txt(r, idx.ciudad)),
-      asamblea, asambleaRaw, asambleaTexto: fa.texto, asambleaVarias: fa.varias, fechaLimite, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
+      asamblea, asambleaRaw, asambleaTexto: fa.texto, asambleaVarias: fa.varias, fechaLimite,
+      ultimaAsamblea: fu.fecha, ultimaRaw, ultimaTexto: fu.texto, ultimaVarias: fu.varias, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
       actividades: isNaN(nAct) ? null : nAct, complejidad: complejidadDe(isNaN(nAct) ? null : nAct),
       ultimoAC, analisisVencido: !!(ultimoAC && ultimoAC < vigencia),
       inicio, compromiso, provisional,
@@ -309,7 +358,7 @@ function construir(tabla, hoy) {
     row.estado = clasificar(row, hoy);
     rows.push(row);
   });
-  return { rows, idx, faltan };
+  return { rows, idx, faltan, hoy: hoyDia };
 }
 
 /** Filtro de alcance: 'todos' | 'activos' (Activo PM = TRUE) | 'avance' (avance mayor a 0). */
@@ -452,8 +501,19 @@ function revisarCalidad(D) {
       return [`${r.nombre}: ${e.label} ${pctTxt(v)} (niveles: ${e.niveles.map(nv => Math.round(nv.valor * 100)).join(' · ')}%)`];
     })));
 
-  if (idx.asamblea >= 0) add('warn', 'Fecha de asamblea escrita como texto', 'El tablero la interpretó como se indica y con eso calcula la fecha límite. Captúrala como fecha (03/12/2026) y deja los comentarios en otra columna. Si la celda trae varias fechas, se usa la más temprana.',
-    rows.filter(r => r.asambleaTexto).map(r => `${r.nombre}: «${r.asambleaRaw}» → ${r.asamblea ? r.asamblea.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.asambleaVarias ? ' (había varias fechas)' : '') : 'no se reconoce'}`));
+  // Fechas de asamblea: escritas como texto (se interpretan, pero conviene capturarlas como fecha) y por actualizar.
+  const fmtF = d => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  const leida = (raw, f, varias) => `«${raw}» → ${f ? fmtF(f) + (varias ? ' (había varias fechas)' : '') : 'no se reconoce'}`;
+  add('warn', 'Fecha de asamblea escrita como texto', 'El tablero la interpretó como se indica y con eso calcula la fecha límite. Captúrala como fecha (03/12/2026) y deja los comentarios en otra columna. Si la celda trae varias fechas, se usa la más temprana.', [
+    ...(idx.asamblea >= 0 ? rows.filter(r => r.asambleaTexto).map(r => `${r.nombre}: próxima ${leida(r.asambleaRaw, r.asamblea, r.asambleaVarias)}`) : []),
+    ...(idx.ultimaAsamblea >= 0 ? rows.filter(r => r.ultimaTexto).map(r => `${r.nombre}: última ${leida(r.ultimaRaw, r.ultimaAsamblea, r.ultimaVarias)}`) : []),
+  ]);
+  const hoy0 = soloFecha(D.hoy || new Date());
+  add('warn', 'Fechas de asamblea por actualizar', 'Una «próxima» que ya pasó es en realidad la última: muévela a «Última asamblea» y escribe la siguiente. La fecha límite sale de la próxima.', [
+    ...(idx.asamblea >= 0 ? rows.filter(r => r.asamblea && r.asamblea < hoy0).map(r => `${r.nombre}: la próxima (${fmtF(r.asamblea)}) ya pasó`) : []),
+    ...(idx.ultimaAsamblea >= 0 ? rows.filter(r => r.ultimaAsamblea && r.ultimaAsamblea > hoy0).map(r => `${r.nombre}: la última (${fmtF(r.ultimaAsamblea)}) es posterior a hoy`) : []),
+    ...rows.filter(r => r.ultimaAsamblea && r.asamblea && r.ultimaAsamblea > r.asamblea).map(r => `${r.nombre}: la última (${fmtF(r.ultimaAsamblea)}) es posterior a la próxima (${fmtF(r.asamblea)})`),
+  ]);
 
   if (idx.ultimoAC >= 0) add('warn', `Análisis de criticidad de más de ${CONFIG.vigenciaAnalisisMeses} meses`, 'El plan se basaría en un diagnóstico vencido. Programa un nuevo recorrido antes de cerrar la ruta crítica.',
     rows.filter(r => r.analisisVencido).map(r => `${r.nombre}: último análisis ${r.ultimoAC.toLocaleDateString('es-MX')}`));
@@ -526,4 +586,5 @@ export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
   nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea,
+  leerProyectos, proyectoTxt,
 };

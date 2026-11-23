@@ -30,6 +30,10 @@ const ctxDe = (alcance = 'todos', hojas = {}, claves = null, tabla = TABLA, hoy 
   const filas = filtrar(todas, alcance);
   return { CONFIG, D, todas, filas, A: analizar(filas, sel), sel, alcance, hojas, errores: {}, secciones: SECCIONES, pestanas: CONFIG.pestanas };
 };
+// Pestaña «Proyectos»: dos activos en Torre Norte (desordenados), uno terminado, uno con condominio que no existe
+const PROY = [['Condominio', 'Número', 'Título', 'Estado'],
+  ['torre norte', 'P-02', 'Bombas', ''], ['Torre Norte', 'P-01', 'Impermeabilización', 'Activo'],
+  ['Parque Sur', 'P-03', 'Elevadores', 'Terminado'], ['Plaza Oeste', 'P-04', 'Pintura', 'En pausa'], ['Torre Nueva', 'P-09', 'Cisterna', 'Activo']];
 const HIST = [['Fecha', ...TABLA[0]], ...['2026-09-25', '2026-10-02', '2026-10-09'].flatMap(f => TABLA.slice(1).map(r => [f, ...r]))];
 
 test('cada sección cumple el contrato del registro', () => {
@@ -98,16 +102,19 @@ test('Dirección ve primero lo que espera su aprobación, ordenado por fecha lí
   assert.match(el.textContent, /En manos de\s*5 condominios con trabajo abierto/);
 });
 
-test('Detalle muestra siguiente paso, quién lo hace, fecha límite y complejidad', () => {
-  const ctx = ctxDe('todos', {}, null, POA, new Date(2026, 10, 6));
+test('Detalle muestra siguiente paso, quién lo hace, asambleas, proyectos y complejidad', () => {
+  const ctx = ctxDe('todos', { proyectos: PROY }, null, POA, new Date(2026, 10, 6));
   const el = document.createElement('div');
   const det = SECCIONES.find(s => s.id === 'detalle');
   det.montar(el, ctx); det.render(el, ctx);
   const titulos = [...el.querySelectorAll('th')].map(t => t.textContent);
-  ['ID', 'Siguiente paso', 'Lo hace', 'Fecha límite', 'Complejidad', 'Administrador'].forEach(t => assert.ok(titulos.includes(t), `falta la columna ${t}`));
+  ['ID', 'Siguiente paso', 'Lo hace', 'Próxima asamblea', 'Proyectos activos', 'Complejidad', 'Administrador'].forEach(t => assert.ok(titulos.includes(t), `falta la columna ${t}`));
   const primera = el.querySelector('tbody tr').textContent;
   assert.match(primera, /Plaza Oeste/);                                  // orden inicial: fecha límite más próxima
   assert.match(primera, /Criticidad: Ruta crítica/);
+  assert.match(primera, /20 nov 2026 límite en 7 días/);                 // asamblea 20 nov − 7 días = 13 nov; hoy es 6 nov
+  const torre = [...el.querySelectorAll('tbody tr')].find(tr => /Torre Norte/.test(tr.textContent));
+  assert.equal(torre.querySelector('td.r span[title]').getAttribute('title'), 'P-01 · Impermeabilización\nP-02 · Bombas');
   assert.equal(el.querySelector('.filtro-comp').hidden, false);
 });
 
@@ -193,4 +200,18 @@ test('Registrar: sin activar es lista de verificación; activado, registra el si
   evento(form, 'submit'); await espera();
   assert.equal(API.ultimo, null);
   assert.match(el.querySelector('.reg-msg.error').textContent, /motivo/);
+});
+
+test('Proyectos activos: agrupa por condominio, respeta el alcance y avisa de condominios desconocidos', () => {
+  const sec = SECCIONES.find(s => s.id === 'proyectos');
+  const el = document.createElement('div');
+  sec.render(el, ctxDe('todos', { proyectos: PROY }, null, POA, new Date(2026, 10, 6)));
+  assert.match(el.querySelector('.proy-resumen').textContent, /2 proyectos activos en 1 condominio · 4 condominios del alcance sin proyectos activos/);
+  assert.deepEqual([...el.querySelectorAll('.proy-grupo li')].map(li => li.textContent), ['P-01 Impermeabilización', 'P-02 Bombas']);
+  assert.match(el.querySelector('.decide').textContent, /Torre Nueva — P-09 · Cisterna/);
+  assert.doesNotMatch(el.textContent, /Elevadores|Pintura/);                      // terminado y en pausa no cuentan
+  sec.render(el, ctxDe('todos', {}, null, POA));
+  assert.match(el.textContent, /Falta la pestaña «Proyectos»/);
+  sec.render(el, ctxDe('todos', { proyectos: [PROY[0]] }, null, POA));
+  assert.match(el.textContent, /Aún no hay proyectos activos/);
 });

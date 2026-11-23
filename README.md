@@ -36,7 +36,7 @@ public/assets/
   nucleo/ui.js · datos.js · criterios.js
   secciones/                 Un bloque de pantalla por archivo + index.js (orden) + _plantilla.js
   tablero.css                Identidad RealCity (colores en :root, modo oscuro automático)
-test/                        55 pruebas con datos inventados (Google y Apps Script simulados)
+test/                        58 pruebas con datos inventados (Google y Apps Script simulados)
 ```
 
 ## Variables de Vercel
@@ -44,7 +44,8 @@ test/                        55 pruebas con datos inventados (Google y Apps Scri
 ```
 CSV_URL             Enlace de la pestaña de seguimiento. Sin ella se usa el escrito en api/hoja.js (al instante, gid=0)
 CSV_HISTORIAL_URL   Enlace de «Historial» (activa la tendencia): el del navegador estando en esa pestaña
-CSV_<NOMBRE>_URL    Cualquier otra pestaña, leída con /api/hoja?nombre=<nombre>
+CSV_<NOMBRE>_URL    Cualquier otra pestaña, leída con /api/hoja?nombre=<nombre>. Las de la MISMA hoja no la necesitan si
+                    están en config.js › pestanasHoja (nombre → gid); hoy: proyectos
 DASH_USER, DASH_PASS  Opcional: pide usuario y contraseña en todo el sitio
 REGISTRO_URL        URL /exec de la aplicación web de Apps Script (hoja/Registro.gs)
 REGISTRO_SECRETO    Igual a la propiedad SECRETO del Apps Script (≥ 8 caracteres; recomendado 20+)
@@ -84,7 +85,7 @@ POST  { condominio, clave(ID)?, criterio, valor, anterior, fecha, evidencia?, no
 | Cambiar una regla de cálculo              | `public/assets/logica.js` + `test/logica.test.js` |
 | Colores y tipografía                      | `public/assets/tablero.css` |
 | Agregar o quitar un bloque de pantalla    | `public/assets/secciones/` (ver abajo) |
-| Leer otra pestaña de la hoja              | Variable `CSV_<NOMBRE>_URL` con su enlace + `hojas: ['<nombre>']` en la sección |
+| Leer otra pestaña de la hoja              | `config.js › pestanasHoja` (misma hoja: nombre → gid) o variable `CSV_<NOMBRE>_URL`; + `hojas: ['<nombre>']` en la sección |
 | Cambiar qué se puede registrar            | `config.js › etapas[].niveles` (escala y requisitos) y `logica.js › validarRegistro` |
 | Dar o quitar acceso a registrar           | Vercel › `REGISTRO_CLAVES` + Redeploy |
 
@@ -124,7 +125,7 @@ Cada fila interpretada (`construir`) trae, además de los porcentajes: `paso` (`
 ```bash
 npm install
 npx vercel dev   # http://localhost:3000 (sin variables usa el enlace escrito en api/hoja.js; Registrar sin activar)
-npm test         # 55 pruebas
+npm test         # 58 pruebas
 ```
 
 Todo cambio de reglas se refleja en `docs/MANUAL.md` en el mismo commit.

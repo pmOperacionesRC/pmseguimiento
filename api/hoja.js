@@ -9,6 +9,8 @@
 //   Con retraso → enlace «Publicar en la web» (…/spreadsheets/d/e/…/pub?…output=csv). Google tarda unos 5 min.
 // Si la lectura al instante falla en la pestaña de seguimiento, se usa la versión publicada como respaldo.
 
+import { CONFIG } from '../public/assets/config.js';
+
 const POR_OMISION = {
   alInstante: 'https://docs.google.com/spreadsheets/d/1o8DJnbzGgEhvObL3ZDt0LAOc3GnRcLn0FBnvStAWMEQ/edit#gid=0',
   publicado: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRZdswBYJCJAg2qDo0sL5gTRPTLucSOxcmKu-S-d2JeSK44PhQpGxaIsCfRYiMdVpy6ZDqUtotgJBuS/pub?gid=0&single=true&output=csv',
@@ -20,10 +22,16 @@ export function variableDe(nombre = '') {
   return /^[a-z0-9_]+$/.test(n) ? `CSV_${n.toUpperCase()}_URL` : null;
 }
 
+// Enlace de una pestaña: su variable CSV_<NOMBRE>_URL; si no hay, la principal usa la escrita arriba y las
+// declaradas en config.js › pestanasHoja usan la misma hoja que CSV_URL con su gid.
 export function enlaceDe(nombre = '', env = process.env) {
   const v = variableDe(nombre);
   if (!v) return '';
-  return (env[v] || (v === 'CSV_URL' ? POR_OMISION.alInstante : '')).trim();
+  if (env[v]) return env[v].trim();
+  if (v === 'CSV_URL') return POR_OMISION.alInstante;
+  const gid = (CONFIG.pestanasHoja || {})[String(nombre).trim().toLowerCase()];
+  const base = String(env.CSV_URL || POR_OMISION.alInstante).trim().match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/(?!e\/)[\w-]+/);
+  return gid != null && base ? `${base[0]}/edit#gid=${gid}` : '';
 }
 
 // Enlace normal de la hoja → descarga directa en CSV (al instante). Enlace publicado → se usa tal cual.

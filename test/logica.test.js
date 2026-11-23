@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CONFIG, ACTORES } from '../public/assets/config.js';
-import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro, fechaAsamblea } from '../public/assets/logica.js';
+import { parsePct, parseBool, parseDate, construir, analizar, filtrar, revisarCalidad, construirHistorial, serieHistorial, pronostico, indicesDe, aplicarCriterios, siguientePaso, complejidadDe, validarRegistro, fechaAsamblea, leerProyectos } from '../public/assets/logica.js';
 import { TABLA, POA } from './fixture.js';
 
 const HOY = new Date(2026, 9, 10);
@@ -254,5 +254,28 @@ test('fecha de asamblea: acepta cómo se escribe en la hoja y avisa cuando no es
   const D = construir(t, hoy);
   assert.deepEqual([D.rows[0].diasLimite, D.rows[0].administrador, D.rows[1].administrador], [-10, '', 'Ana']);
   const i = revisarCalidad(D).find(x => x.titulo === 'Fecha de asamblea escrita como texto');
-  assert.deepEqual(i.afectados, ['Uno: «20 nov» → 20 nov 2026', 'Dos: «por definir» → no se reconoce']);
+  assert.deepEqual(i.afectados, ['Uno: próxima «20 nov» → 20 nov 2026', 'Dos: próxima «por definir» → no se reconoce']);
+});
+
+test('asambleas: próxima (también con el encabezado anterior) y última; avisa las que hay que actualizar', () => {
+  const hoy = new Date(2026, 10, 23);
+  const t = [['Condominio', 'Criticidad', 'Próxima asamblea', 'Última asamblea'],
+    ['Uno', '0%', '03/12/2026', '15/05/2026'], ['Dos', '0%', '20/11/2026', ''], ['Tres', '0%', '', '30/11/2026'], ['Cuatro', '0%', '10/12/2026', '12/12/2026']];
+  const D = construir(t, hoy);
+  assert.deepEqual([D.rows[0].diasLimite, D.rows[0].ultimaAsamblea.getMonth()], [3, 4]);
+  assert.equal(construir([['Condominio', 'Criticidad', 'Fecha Asamblea'], ['Uno', '0%', '03/12/2026']], hoy).rows[0].diasLimite, 3);
+  const i = revisarCalidad(D).find(x => x.titulo === 'Fechas de asamblea por actualizar');
+  assert.deepEqual(i.afectados, ['Dos: la próxima (20 nov 2026) ya pasó', 'Tres: la última (30 nov 2026) es posterior a hoy',
+    'Cuatro: la última (12 dic 2026) es posterior a hoy', 'Cuatro: la última (12 dic 2026) es posterior a la próxima (10 dic 2026)']);
+});
+
+test('proyectos: une por nombre sin acentos ni mayúsculas, cuenta solo los activos y ordena por número', () => {
+  const D = construir([['Condominio', 'Criticidad'], ['Torre Ñandú', '0%'], ['Otro', '0%']], HOY);
+  const P = leerProyectos([['Condominio', 'No.', 'Proyecto', 'Estatus'], ['torre nandu', '10', 'Bombas', ''], ['TORRE ÑANDÚ', '2', 'Pintura', 'En curso'],
+    ['Torre Ñandú', '3', 'Gas', 'Terminado'], ['Fantasma', '1', 'Muro', 'Activo'], ['', '', '', '']], D.rows);
+  assert.deepEqual([P.configurada, P.total, P.activos], [true, 4, 2]);
+  assert.deepEqual(P.porFila.get(D.rows[0].id).map(p => p.numero), ['2', '10']);
+  assert.deepEqual(P.sinCondominio.map(p => p.condominio), ['Fantasma']);
+  assert.equal(leerProyectos([['Algo', 'Otra']], D.rows).configurada, false);
+  assert.equal(leerProyectos(undefined, D.rows).configurada, false);
 });

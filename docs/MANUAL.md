@@ -1,7 +1,7 @@
 # Manual del tablero de Planeación Operativa Anual
 
 **RealCity México · Mantenimiento y Conservación · PMO**
-Versión 7.6 · noviembre 2026 · Responsable: PM de Proyectos
+Versión 7.7 · noviembre 2026 · Responsable: PM de Proyectos
 
 Este manual es para quien usa y alimenta el tablero: Dirección y el PM. Lo técnico (código, publicación, variables) está en `README.md`. La pestaña **Guía** del tablero repite en corto las definiciones de este manual.
 
@@ -11,6 +11,7 @@ Saber para qué sirve el tablero                 → 1
 Entender de dónde salen los datos               → 2
 Saber qué columnas lleva la hoja y cómo llenarla → 3
 Registrar un hito desde el tablero              → 3.4
+Registrar los proyectos de un condominio        → 3.7
 Activar el registro (una vez)                   → 3.5
 Saber qué significa cada porcentaje (hitos)     → 4.2
 Saber cómo se calcula cada cifra                → 4
@@ -86,7 +87,9 @@ Entregable                Sí             FÓRMULA, no se escribe    41%        
 ID                        Recomendada    Texto único               RC-001          Llave para Asana e historial (no la ciudad)
 Administrador             Recomendada    Texto                     Lic. Gómez      Detalle y Requiere decisión
 Ciudad                    Opcional       Texto                     CDMX            Columna en Detalle (también «Plaza» o «Zona»)
-Fecha asamblea            Recomendada    DD/MM/AAAA                03/12/2026      Fecha límite = asamblea − 7 días (ordena)
+Próxima asamblea          Recomendada    DD/MM/AAAA                03/12/2026      Fecha límite = próxima − 7 días (ordena)
+                                                                                   («Fecha asamblea» también se acepta)
+Última asamblea           Opcional       DD/MM/AAAA                20/11/2026      Detalle; avisa si es posterior a hoy
 Actividades ruta crítica  Recomendada    Número entero             12              Complejidad (Baja ≤ 5 · Media ≤ 15 · Alta)
 Ultimo AC                 Opcional       Fecha                     9 de abril 2026 Avisa si el análisis tiene más de 12 meses
 Responsable               Opcional       Texto                     Ing. Pérez      Detalle
@@ -96,6 +99,8 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ```
 
 «Fecha inicio» y «Fecha compromiso» solo se usan si se encienden los estados de tiempo (4.5).
+
+**Después de cada asamblea:** pasa su fecha a «Última asamblea» y escribe la siguiente en «Próxima asamblea». Si la próxima ya pasó, «Calidad de datos» lo avisa («Fechas de asamblea por actualizar»).
 
 **Fecha asamblea escrita como texto** («20 nov», «Jueves 19 de Nov», «25/26 Noviembre»): el tablero la entiende (sin año, toma el más cercano a hoy; con varias fechas, la más temprana) y la marca en Calidad de datos para que se capture como fecha. Los comentarios («Informativa…», «Ordinaria…») van en otra columna. «*», «-» o «n/a» en Administrador o Ciudad cuentan como vacío.
 
@@ -213,6 +218,21 @@ Registrado | ID | Condominio | Criterio | Hito | Porcentaje | Anterior | Fecha d
 ```
 
 Una fila por cada hito registrado, también las correcciones («Corrección: …»). Es la historia con fechas reales: de ahí saldrán los tiempos por complejidad que permiten encender los estados de tiempo (4.5), y es el mismo formato que usará Asana (7). La escribe solo «Registrar»: no la edites ni reordenes sus columnas. Para enmendar un registro, registra la corrección. Si la pestaña se borra, se crea de nuevo en el siguiente registro (sin la historia anterior).
+
+### 3.7 Pestaña «Proyectos» (proyectos activos de cada condominio)
+
+```
+Condominio (lista)          Número   Título                            Estado (lista)
+Parque Alvea                P-01     Impermeabilización de azoteas     Activo
+Parque Alvea                P-02     Cambio de bombas de agua          Activo
+Residencial Zurich 532      P-04     Pintura de fachada                Terminado
+```
+
+- **Una fila por proyecto.** El condominio se elige de la lista (sale de «Hoja 1»), así el nombre siempre coincide.
+- **Estado:** Activo, En pausa, Terminado o Cancelado. Vacío cuenta como Activo. Al terminar un proyecto **no se borra**: se cambia a Terminado, y la pestaña queda como historial de intervenciones de cada condominio.
+- **Número:** el folio que uses (P-01, 2026-03…); sirve para ordenar y, más adelante, para enlazarlo con Asana.
+- **Dónde se ve:** pestaña Detalle, en la columna «Proyectos activos» (el cursor muestra la lista) y en el bloque «Proyectos activos», agrupado por condominio y según el alcance elegido. Si un proyecto trae un condominio que no está en «Hoja 1», el bloque lo avisa.
+- El tablero ubica la pestaña por su número interno (config.js › pestanasHoja): puedes renombrarla o moverla, pero si la borras y la creas de nuevo, avisa a quien administra el tablero.
 
 ---
 
@@ -352,7 +372,8 @@ Crítico   Faltan columnas de criterio
 Serio     Avance sin su requisito (ej. comparativos sin el análisis enviado, o un criterio al 100% con sus
           requisitos incompletos) · «Entregable» no coincide con los pesos
 Aviso     Porcentaje fuera de la escala · análisis de más de 12 meses · «Activo PM» vacío · porcentajes vacíos ·
-          condominios o ID repetidos · «Entregable» vacío
+          condominios o ID repetidos · «Entregable» vacío · fecha de asamblea escrita como texto ·
+          fechas de asamblea por actualizar (próxima que ya pasó, última posterior a hoy o a la próxima)
 Neutro    Nombres con espacios sobrantes
 ```
 
@@ -528,6 +549,7 @@ v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
 v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
       bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
+v7.7  Próxima y última asamblea; pestaña «Proyectos» (número, título y estado) con columna y bloque en Detalle
 v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,
       textos para Dirección
 ```

@@ -95,6 +95,12 @@ test('errores claros: enlace caído, nombre inválido, enlace ajeno', async () =
 test('sin CSV_URL se lee al instante la hoja de la empresa', () => {
   assert.match(enlaceDe('', {}), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=0$/);
   assert.equal(enlaceDe('bloqueos', { CSV_BLOQUEOS_URL: URL_HIS }), URL_HIS);
+  // Pestañas de la misma hoja declaradas en config.js › pestanasHoja: sin variable, con el gid escrito ahí
+  assert.match(enlaceDe('proyectos', {}), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=1508282998$/);
+  assert.equal(enlaceDe('proyectos', { CSV_URL: URL_EDIT }), `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=1508282998`);
+  assert.equal(enlaceDe('proyectos', { CSV_PROYECTOS_URL: URL_HIS }), URL_HIS);
+  assert.equal(enlaceDe('proyectos', { CSV_URL: URL_PUB }), '');                 // con el enlace publicado no hay hoja de dónde tomarla
+  assert.equal(enlaceDe('historial', {}), '');
 });
 
 test('middleware: sin variables deja pasar; con variables pide usuario y contraseña', async () => {

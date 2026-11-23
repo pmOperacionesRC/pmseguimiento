@@ -18,6 +18,10 @@ export const CONFIG = {
   // Pestaña de la hoja con las fotos semanales (la llena el PM cada viernes; ver manual).
   hojaHistorial: 'historial',
 
+  // Otras pestañas de la MISMA hoja que lee el tablero: nombre → gid (el número tras «gid=» en el enlace del
+  // navegador estando en esa pestaña). No necesitan variable en Vercel; una variable CSV_<NOMBRE>_URL manda sobre esto.
+  pestanasHoja: { proyectos: 1508282998 },
+
   // Pestañas de la pantalla, en orden.
   pestanas: [
     { id: 'resumen', label: 'Resumen' },
