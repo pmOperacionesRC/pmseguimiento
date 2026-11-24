@@ -115,7 +115,7 @@ function render() {
   CONFIG.pestanas.forEach(p => { const b = $('#badge-' + p.id); if (b) b.textContent = insignias[p.id] || ''; });
 
   const fuente = S.D ? 'hoja de seguimiento en Google Sheets' : 'sin conexión';
-  $('#pie').innerHTML = `<span>Fuente: ${esc(fuente)}${S.origen === 'cache' ? ' (última lectura guardada)' : ''}</span><span>Se actualiza solo cada ${CONFIG.refrescoMin} min</span><span>Definiciones en la pestaña Guía</span><span>Planeación Operativa Anual · RealCity México</span>`;
+  $('#pie').innerHTML = `<span>Fuente: ${esc(fuente)}${S.origen === 'cache' ? ' (última lectura guardada)' : ''}</span><span>Se actualiza solo cada ${CONFIG.refrescoMin} min</span><span>Definiciones en la pestaña Guía</span><span>Seguimiento Operación Condominial · RealCity México</span>`;
 }
 
 function alMostrar(tab) {

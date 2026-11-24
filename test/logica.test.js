@@ -256,13 +256,13 @@ test('asambleas: próxima (también con el encabezado anterior) y última; avisa
 });
 
 test('etiquetas de la hoja: se leen por su porcentaje y se generan desde la configuración', () => {
-  assert.equal(parsePct('40% · Contratos, pólizas y recibos (Adm.)'), 0.4);
+  assert.equal(parsePct('40% · Contratos, pólizas y recibos'), 0.4);
   assert.equal(parsePct('0% · Sin iniciar'), 0);
   assert.equal(parsePct('1% · casi nada'), 0.01);                 // no se confunde con «1» = 100%
   assert.equal(parsePct('12,5% · intermedio'), 0.125);
   const pres = CONFIG.etapas.find(e => e.key === 'presupuesto');
-  assert.equal(etiquetaNivel(pres, 0.4), '40% · Contratos, pólizas y recibos (Adm.)');
-  assert.equal(etiquetaNivel(pres, 1), '100% · Correctivos y mejoras · aprobado ★ (Gerencias)');
+  assert.equal(etiquetaNivel(pres, 0.4), '40% · Contratos, pólizas y recibos');
+  assert.equal(etiquetaNivel(pres, 1), '100% · Correctivos y mejoras · aprobado ★');
   assert.equal(etiquetaNivel(pres, 0), '0% · Sin iniciar');
   assert.equal(etiquetaNivel(pres, 0.3), '30%');                   // fuera de la escala: solo el número
   const D = construir([['Condominio', 'Presupuesto', 'Criticidad'], ['Uno', etiquetaNivel(pres, 0.6), '75% · Ruta crítica (PM)']], HOY);

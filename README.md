@@ -1,6 +1,6 @@
-# Planeación Operativa Anual · RealCity México
+# Seguimiento Operación Condominial · RealCity México
 
-Tablero de la **Planeación Operativa Anual** de los condominios (análisis de criticidad → presupuesto aprobado). Para usarlo y alimentarlo: [`docs/MANUAL.md`](docs/MANUAL.md) (sin términos técnicos). Este README es para quien mantenga el código.
+Tablero **Seguimiento Operación Condominial** de los condominios (análisis de criticidad → presupuesto aprobado). Para usarlo y alimentarlo: [`docs/MANUAL.md`](docs/MANUAL.md) (sin términos técnicos). Este README es para quien mantenga el código.
 
 ## Cómo está armado
 
@@ -99,7 +99,7 @@ depende: ['clave']        requisitos al 100% para poder terminarlo → espera, c
 paralelo: true            no compite con la ruta principal al elegir el siguiente paso
 continuo: true            el % es promedio o proporción: no se revisa contra la escala
 niveles[]                 hitos: { valor, hito, hace, registra, evidencia, aprobacion?, requiere? }
-                          aprobacion: true → puerta en «Requiere decisión» (la registra el PM)
+                          aprobacion: true → hito de aprobación ★ (lo registra el PM)
                           requiere: { clave: mínimo } → regla «Avance sin su requisito» (hoy no se usa)
 ```
 

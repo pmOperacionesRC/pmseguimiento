@@ -1,12 +1,12 @@
 // Registrar: captura de hitos desde el tablero.
-// Eliges un condominio y ves sus cinco criterios: el hito cumplido, el siguiente, quién lo hace y qué evidencia lo
+// Eliges un condominio y ves sus cinco criterios: el hito cumplido, el siguiente y qué evidencia lo
 // demuestra. Un botón registra el siguiente hito; «Corregir» elige otro (hacia atrás pide el motivo).
 // El servidor (api/registrar.js) revisa quién registra y aplica las mismas reglas que esta pantalla
 // (logica.js › validarRegistro); luego lo guarda en la hoja: el porcentaje y una fila en la pestaña «Hitos».
 // Activación (una vez) y claves por persona: docs/MANUAL.md, 3.5. Sin activar, la pestaña se oculta del menú; entrando por
 // …/#registrar sirve como lista de verificación.
 import { ETAPAS, pctTxt, validarRegistro, nivelSiguiente } from '../logica.js';
-import { esc, actorTag, diasTxt, pasoTxt, hitoTxt, store, muestra } from '../nucleo/ui.js';
+import { esc, diasTxt, pasoTxt, hitoTxt, store, muestra } from '../nucleo/ui.js';
 
 const API = '/api/registrar';
 const IGUAL = (a, b) => Math.abs(a - b) < 1e-6;
@@ -143,14 +143,13 @@ function tarjeta(r, i) {
   const abierto = S.abierto?.i === i, ok = puede();
   const siguiente = !sig ? '<p class="reg-listo">Criterio completo</p>' : `
     <p>Siguiente: <b>${esc(sig.hito)}</b>${sig.aprobacion ? ' <span class="tag-actor aprueba">aprobación</span>' : ''}</p>
-    <p>Lo hace ${actorTag(sig.hace)}${sig.registra && sig.registra !== sig.hace ? ` · lo registra ${esc(sig.registra)}` : ''}</p>
     ${sig.evidencia ? `<p class="reg-evid">Evidencia: ${esc(sig.evidencia)}</p>` : ''}
     ${chk.ok ? '' : `<p class="reg-bloq">${esc(chk.motivo)}</p>`}`;
   const acciones = abierto ? formulario(r, i) : `<div class="reg-acciones">
       ${sig ? `<button type="button" class="btn" data-accion="registrar" data-i="${i}"${ok && chk.ok ? '' : ' disabled'}>Registrar «${esc(sig.hito)}»</button>` : ''}
       <button type="button" class="btn-link" data-accion="corregir" data-i="${i}"${ok ? '' : ' disabled'}>Corregir</button></div>`;
   return `<article class="reg-crit${sig ? '' : ' completo'}${abierto ? ' abierto' : ''}">
-    <header><span class="sw" style="background:${muestra(i)}"></span><span class="reg-nombre"><b>${esc(e.label)}</b><small>Lo lleva ${esc(e.responsable || '—')}${e.paralelo ? ' · en paralelo' : ''}</small></span><span class="num">${pctTxt(v)}</span></header>
+    <header><span class="sw" style="background:${muestra(i)}"></span><span class="reg-nombre"><b>${esc(e.label)}</b>${e.paralelo ? '<small>en paralelo</small>' : ''}</span><span class="num">${pctTxt(v)}</span></header>
     <div class="reg-bar" role="img" aria-label="${esc(e.label)} ${pctTxt(v)}"><span style="width:${(v * 100).toFixed(1)}%;background:${muestra(i)}"></span></div>
     <p>Hecho: <b>${esc(v > 0 ? hitoTxt(i, v) : 'Sin iniciar')}</b></p>
     ${siguiente}${acciones}
