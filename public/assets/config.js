@@ -56,7 +56,7 @@ export const CONFIG = {
   //       valor      porcentaje del criterio al cumplir el hito
   //       hito       nombre del hito
   //       hace       quién lo hace o lo decide
-  //       registra   quién lo documenta (las aprobaciones las documenta siempre el PM)
+  //       registra   quién lo documenta: SIEMPRE el PM (todo avance del tablero lo registra el PM)
   //       evidencia  qué lo demuestra
   //       aprobacion true = es una puerta de aprobación (aparece en «Requiere decisión»)
   //       requiere   { criterio: valor mínimo } que debe cumplirse para alcanzar este hito (hoy no se usa)
@@ -77,10 +77,10 @@ export const CONFIG = {
       key: 'fichas', label: 'Fichas técnicas', fase: 'plan', peso: 0.10, responsable: admin, depende: [], paralelo: true, continuo: true,
       alias: ['fichas tecnicas', 'fichas', 'ficha tecnica'],
       niveles: [
-        { valor: 0.25, hito: 'Inventario de equipos',      hace: admin, registra: admin, evidencia: 'Lista de equipos del condominio (sale del recorrido)' },
-        { valor: 0.50, hito: 'Mitad de las fichas',        hace: admin, registra: admin, evidencia: 'Fichas archivadas en la carpeta del condominio' },
-        { valor: 0.75, hito: 'Tres cuartas partes',        hace: admin, registra: admin, evidencia: 'Fichas archivadas en la carpeta del condominio' },
-        { valor: 1.00, hito: 'Todas las fichas',           hace: admin, registra: admin, evidencia: 'Una ficha por equipo del inventario' },
+        { valor: 0.25, hito: 'Inventario de equipos',      hace: admin, registra: pm, evidencia: 'Lista de equipos del condominio (sale del recorrido)' },
+        { valor: 0.50, hito: 'Mitad de las fichas',        hace: admin, registra: pm, evidencia: 'Fichas archivadas en la carpeta del condominio' },
+        { valor: 0.75, hito: 'Tres cuartas partes',        hace: admin, registra: pm, evidencia: 'Fichas archivadas en la carpeta del condominio' },
+        { valor: 1.00, hito: 'Todas las fichas',           hace: admin, registra: pm, evidencia: 'Una ficha por equipo del inventario' },
       ],
     },
     {
@@ -89,9 +89,9 @@ export const CONFIG = {
       calculado: 'Se calcula solo en la hoja: promedio de los cuadros comparativos de la pestaña «Proyectos» (un proyecto = un cuadro).',
       alias: ['comparativos', 'comparativo', 'cuadro comparativo', 'cuadros comparativos'],
       niveles: [
-        { valor: 0.20, hito: 'Cotizaciones solicitadas',      hace: admin, registra: admin, evidencia: 'Solicitudes enviadas a proveedores' },
-        { valor: 0.40, hito: 'Tres cotizaciones recibidas',   hace: admin, registra: admin, evidencia: 'Mínimo tres cotizaciones por actividad' },
-        { valor: 0.60, hito: 'Matriz llena',                  hace: admin, registra: admin, evidencia: 'Cuadro comparativo con precios y alcances' },
+        { valor: 0.20, hito: 'Cotizaciones solicitadas',      hace: admin, registra: pm, evidencia: 'Solicitudes enviadas a proveedores' },
+        { valor: 0.40, hito: 'Tres cotizaciones recibidas',   hace: admin, registra: pm, evidencia: 'Mínimo tres cotizaciones por actividad' },
+        { valor: 0.60, hito: 'Matriz llena',                  hace: admin, registra: pm, evidencia: 'Cuadro comparativo con precios y alcances' },
         { valor: 0.80, hito: 'Evaluación del PM',             hace: pm,    registra: pm,    evidencia: 'Evaluación y recomendación del PM en la matriz' },
         { valor: 1.00, hito: 'Decisión de la mesa directiva', hace: mesa,  registra: pm,    evidencia: 'Acta o minuta: ejecutar ya o agregar al presupuesto', aprobacion: true },
       ],
@@ -100,9 +100,9 @@ export const CONFIG = {
       key: 'cronograma', label: 'Cronograma', fase: 'plan', peso: 0.10, responsable: admin, depende: [], paralelo: true,
       alias: ['cronograma', 'programa de obra'],
       niveles: [
-        { valor: 0.25, hito: 'Vencimientos de contratos y pólizas', hace: admin, registra: admin, evidencia: 'Fechas de firma, renovación y vencimiento' },
-        { valor: 0.50, hito: 'Preventivos por equipo',              hace: admin, registra: admin, evidencia: 'Frecuencia de mantenimiento por equipo' },
-        { valor: 0.75, hito: 'Fechas clave del condominio',         hace: admin, registra: admin, evidencia: 'Asambleas, pagos, trámites y correctivos programados' },
+        { valor: 0.25, hito: 'Vencimientos de contratos y pólizas', hace: admin, registra: pm, evidencia: 'Fechas de firma, renovación y vencimiento' },
+        { valor: 0.50, hito: 'Preventivos por equipo',              hace: admin, registra: pm, evidencia: 'Frecuencia de mantenimiento por equipo' },
+        { valor: 0.75, hito: 'Fechas clave del condominio',         hace: admin, registra: pm, evidencia: 'Asambleas, pagos, trámites y correctivos programados' },
         { valor: 1.00, hito: 'Revisado por el PM',                  hace: pm,    registra: pm,    evidencia: 'Cronograma en la plantilla estándar con visto bueno' },
       ],
     },
@@ -112,9 +112,9 @@ export const CONFIG = {
       // Etapas de construcción del presupuesto. Después de la 5 se arma un cuadro comparativo por cada correctivo y mejora.
       niveles: [
         { valor: 0.20, hito: 'Método explicado y carpeta compartida',  hace: pm,        registra: pm,    evidencia: 'Sesión con el administrador sobre el método y acceso a la carpeta compartida' },
-        { valor: 0.40, hito: 'Contratos, pólizas y recibos',          hace: admin,     registra: admin, evidencia: 'Contratos, pólizas y recibos de compra en la carpeta compartida' },
-        { valor: 0.60, hito: 'Gastos fijos y variables',              hace: admin,     registra: admin, evidencia: 'Gastos fijos y variables capturados en la plantilla' },
-        { valor: 0.80, hito: 'Mantenimiento preventivo documentado',  hace: admin,     registra: admin, evidencia: 'Partidas de preventivo con su contrato o cotización' },
+        { valor: 0.40, hito: 'Contratos, pólizas y recibos',          hace: admin,     registra: pm, evidencia: 'Contratos, pólizas y recibos de compra en la carpeta compartida' },
+        { valor: 0.60, hito: 'Gastos fijos y variables',              hace: admin,     registra: pm, evidencia: 'Gastos fijos y variables capturados en la plantilla' },
+        { valor: 0.80, hito: 'Mantenimiento preventivo documentado',  hace: admin,     registra: pm, evidencia: 'Partidas de preventivo con su contrato o cotización' },
         { valor: 1.00, hito: 'Correctivos y mejoras · aprobado',      hace: gerencias, registra: pm,    evidencia: 'Correctivos y mejoras identificados y correo de aprobación de gerencia contable y de operaciones', aprobacion: true },
       ],
     },

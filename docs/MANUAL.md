@@ -38,8 +38,7 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
 3 Gerencia contable y de operaciones  ¿Qué presupuestos esperan mi aprobación?         Requiere decisión
 4 PM de Proyectos                     ¿Qué sigue en cada condominio? ¿El dato es       Registrar, Detalle,
                                       confiable?                                       Calidad de datos
-— Administradores                     Hacen el trabajo; si el PM les da clave, registran sus propios hitos
-                                      en la pestaña «Registrar»
+— Administradores                     Hacen el trabajo; no capturan: el PM registra su avance
 — Mesa directiva                      Externa: solo aparece como punto de espera
 ```
 
@@ -72,7 +71,7 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
 
 ### 3.1 Columnas (encabezado en la fila 1, una fila por condominio)
 
-**La hoja se explica sola:** cada encabezado tiene una nota (pasa el cursor) con qué mide, quién lo captura y su alcance; los colores dicen quién llena cada columna (gris: datos del condominio · azul: PM · verde: Administrador · gris claro en cursiva: se calcula, no escribir). La pestaña **«Guía de captura»** de la hoja reúne todo: columnas, escalas de cada criterio y reglas. Lo marcado [por confirmar] espera la definición del PM.
+**La hoja se explica sola:** cada encabezado tiene una nota (pasa el cursor) con qué mide, quién lo captura y su alcance; los colores separan qué es cada columna (gris: datos del condominio · azul: avance de los criterios · gris claro en cursiva: se calcula, no escribir). **Todo avance lo registra el PM**; el paréntesis de cada opción («(Adm.)», «(Mesa)»…) dice quién hace el trabajo, no quién lo captura. La pestaña **«Guía de captura»** de la hoja reúne todo: columnas, escalas de cada criterio y reglas. Lo marcado [por confirmar] espera la definición del PM.
 
 No importan acentos ni mayúsculas en los nombres de columna. Las opcionales se activan solas en el tablero en cuanto existen; agrégalas **al final**.
 
@@ -174,7 +173,7 @@ Las aprobaciones ★ piden evidencia              Enlace o referencia del correo
 Si alguien cambió el dato mientras registrabas  No escribe nada: actualiza y revisa
 ```
 
-**Quién registra qué:** el trabajo, quien lo hizo o el PM; las aprobaciones ★, siempre el PM. La columna «Registró» de «Hitos» deja constancia de cada persona. Mientras el registro no esté activado (3.5), la pestaña no aparece en el menú (se abre con …/#registrar y sirve como lista de verificación) y la captura sigue en la hoja.
+**Quién registra:** siempre el PM, sea trabajo del Administrador, una aprobación ★ o una decisión de la mesa. Por eso en `REGISTRO_CLAVES` solo hay claves del PM (y, más adelante, la de Asana). La columna «Registró» de «Hitos» lo deja escrito. Mientras el registro no esté activado (3.5), la pestaña no aparece en el menú (se abre con …/#registrar y sirve como lista de verificación) y la captura sigue en la hoja.
 
 ### 3.5 Activar el registro (una vez, unos 15 minutos)
 
