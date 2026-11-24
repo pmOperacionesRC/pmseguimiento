@@ -6,7 +6,6 @@
 import veredicto from './veredicto.js';
 import cifras from './cifras.js';
 import embudo from './embudo.js';
-import decisiones from './decisiones.js';
 import avance from './avance.js';
 import tendencia from './tendencia.js';
 import detalle from './detalle.js';
@@ -18,7 +17,6 @@ export const SECCIONES = [
   veredicto,
   cifras,
   embudo,
-  decisiones,
   avance,
   tendencia,
   detalle,

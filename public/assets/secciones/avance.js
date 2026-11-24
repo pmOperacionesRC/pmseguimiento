@@ -1,5 +1,5 @@
 // Avance por condominio: barra segmentada por criterio (ancho = peso × % de cada criterio).
-// El tooltip muestra el hito alcanzado en cada criterio y el siguiente paso (quién lo hace).
+// El tooltip muestra el hito alcanzado en cada criterio y el siguiente paso.
 import { ETAPAS, ESTADOS, pctTxt } from '../logica.js';
 import { esc, fmtFecha, plural, corto, muestra, enlazarTips, hitoTxt, pasoTxt, diasTxt } from '../nucleo/ui.js';
 
@@ -18,7 +18,7 @@ export default {
       const r = ultimo && ultimo.find(x => x.id === +clave);
       if (!r) return '';
       const extra = [];
-      if (r.paso) extra.push(`<tr><td>Siguiente paso</td><td>${esc(pasoTxt(r))} · ${esc(r.paso.hace)}</td></tr>`);
+      if (r.paso) extra.push(`<tr><td>Siguiente paso</td><td>${esc(pasoTxt(r))}</td></tr>`);
       if (r.fechaLimite) extra.push(`<tr><td>Fecha límite</td><td>${esc(fmtFecha(r.fechaLimite))} (${diasTxt(r.diasLimite)})</td></tr>`);
       if (r.compromiso) extra.push(`<tr><td>Compromiso${r.provisional ? ' (estándar)' : ''}</td><td>${esc(fmtFecha(r.compromiso))}</td></tr>`);
       if (r.desv != null) extra.push(`<tr><td>Desv. vs plan</td><td>${(r.desv * 100).toFixed(0)} pp</td></tr>`);

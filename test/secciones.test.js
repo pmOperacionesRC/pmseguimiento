@@ -73,38 +73,32 @@ test('el veredicto y la banda de cifras reflejan la hoja', () => {
   const el = document.createElement('div');
   SECCIONES.find(s => s.id === 'cifras').render(el, ctx);
   assert.match(el.textContent, /33\.5%/);                       // 2.68 / 8 del fixture
-  assert.match(el.textContent, /Planes aprobados\s*1\s*de 8/);
-  assert.match(el.textContent, /Cuello de botella\s*Fichas técnicas\s*1 condominio lo tiene iniciado sin cerrar · lo lleva Administrador/);
+  assert.match(el.textContent, /Entregables completos\s*1\s*de 8/);
+  assert.match(el.textContent, /Cuello de botella\s*Fichas técnicas\s*1 condominio lo tiene iniciado sin cerrar/);
+  assert.doesNotMatch(el.textContent, /lo lleva|En manos de/);
+  assert.match(el.textContent, /Presupuestos aprobados\s*\d+\s*de 8/);
   SECCIONES.find(s => s.id === 'veredicto').render(el, ctx);
-  assert.match(el.textContent, /De 8 condominios del programa, 1 tiene su plan aprobado; el avance ponderado es 33\.5%/);
-  assert.match(el.textContent, /Donde más se acumula el trabajo es en fichas técnicas \(Administrador\): 1 condominio lo tiene iniciado sin cerrar/);
+  assert.match(el.textContent, /De 8 condominios del programa, 1 tiene sus entregables completos; el avance ponderado es 33\.5%/);
+  assert.match(el.textContent, /Donde más se acumula el trabajo es en fichas técnicas: 1 condominio lo tiene iniciado sin cerrar/);
 });
 
-test('Dirección ve primero lo que espera su aprobación, ordenado por fecha límite', () => {
+test('el veredicto cuenta las aprobaciones pendientes sin nombrar a nadie', () => {
   const ctx = ctxDe('todos', {}, null, POA, new Date(2026, 10, 6));
   const el = document.createElement('div');
   SECCIONES.find(s => s.id === 'veredicto').render(el, ctx);
-  assert.match(el.textContent, /3 esperan una aprobación: 1 de Dirección de Operaciones, 1 de la mesa directiva y 1 de las gerencias/);
+  assert.match(el.textContent, /3 hitos esperan una aprobación\./);
   assert.match(el.textContent, /La fecha límite más próxima es la de Plaza Oeste \(faltan 7 días\)/);
-  SECCIONES.find(s => s.id === 'decisiones').render(el, ctx);
-  const grupos = [...el.querySelectorAll('.att-group h3')].map(h => h.textContent.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(grupos.slice(0, 3), [
-    'Dirección de Operaciones Validación del análisis 1',
-    'Mesa directiva Decisión sobre comparativos 1',
-    'Gerencias contable y de operaciones Aprobación del presupuesto 1',
-  ]);
-  assert.match(el.textContent, /Torre Norte · Admin Uno\s*Criticidad · faltan 14 días/);
-  SECCIONES.find(s => s.id === 'cifras').render(el, ctx);
-  assert.match(el.textContent, /En manos de\s*5 condominios con trabajo abierto/);
+  assert.ok(!SECCIONES.some(s => s.id === 'decisiones'), '«Requiere decisión» ya no existe');
 });
 
-test('Detalle muestra siguiente paso, quién lo hace, asambleas y complejidad', () => {
+test('Detalle muestra siguiente paso, asambleas y complejidad, sin «Lo hace»', () => {
   const ctx = ctxDe('todos', {}, null, POA, new Date(2026, 10, 6));
   const el = document.createElement('div');
   const det = SECCIONES.find(s => s.id === 'detalle');
   det.montar(el, ctx); det.render(el, ctx);
   const titulos = [...el.querySelectorAll('th')].map(t => t.textContent);
-  ['ID', 'Siguiente paso', 'Lo hace', 'Próxima asamblea', 'Complejidad', 'Administrador'].forEach(t => assert.ok(titulos.includes(t), `falta la columna ${t}`));
+  ['ID', 'Siguiente paso', 'Próxima asamblea', 'Complejidad', 'Administrador'].forEach(t => assert.ok(titulos.includes(t), `falta la columna ${t}`));
+  assert.ok(!titulos.includes('Lo hace'));
   const primera = el.querySelector('tbody tr').textContent;
   assert.match(primera, /Plaza Oeste/);                                  // orden inicial: fecha límite más próxima
   assert.match(primera, /Criticidad: Ruta crítica/);
@@ -148,7 +142,7 @@ test('Registrar: sin activar es lista de verificación; activado, registra el si
   sel.value = 'Torre Norte'; evento(sel, 'change');
   assert.equal(el.querySelectorAll('.reg-crit').length, 5);
   assert.match(el.textContent, /Siguiente: Validado y enviado/);
-  assert.match(el.textContent, /Lo hace Dirección de Operaciones · lo registra PM/);
+  assert.doesNotMatch(el.textContent, /Lo hace|lo registra|Lo lleva/);
   assert.ok(el.querySelector('[data-accion="registrar"]').disabled, 'sin activar no se registra');
 
   // Activado: primero la clave

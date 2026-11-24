@@ -19,7 +19,7 @@ const APROBADORES = new Set([ACTORES.dirOps, ACTORES.mesa, ACTORES.gerencias]);
 export const actorTag = actor => actor ? `<span class="tag-actor${APROBADORES.has(actor) ? ' aprueba' : ''}">${esc(actor)}</span>` : '';
 
 /** Siguiente paso de un condominio en texto: «Comparativos: Matriz llena». */
-export const pasoTxt = r => r.paso ? `${r.paso.etapa.label}: ${r.paso.nivel.hito}` : 'Plan aprobado';
+export const pasoTxt = r => r.paso ? `${r.paso.etapa.label}: ${r.paso.nivel.hito}` : 'Entregables completos';
 
 /** Nombre del hito alcanzado por el criterio i con valor v («Ruta crítica», «Sin iniciar»…). */
 export const hitoTxt = (i, v) => (v > 0 ? (nivelAlcanzado(ETAPAS[i], v) || { hito: 'Iniciado' }).hito : 'Sin iniciar');

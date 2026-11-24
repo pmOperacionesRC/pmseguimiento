@@ -1,10 +1,10 @@
 // Detalle: tabla ordenable y con búsqueda de todos los condominios del alcance. Pensada para el PM y gerencias.
-// Columnas fijas: estado, condominio, siguiente paso, quién lo hace, criterios elegidos y avance.
-// Columnas que aparecen solas si existen en la hoja: ID, próxima y última asamblea, complejidad, administrador, ciudad, responsable,
+// Columnas fijas: estado, condominio, siguiente paso, criterios elegidos y avance.
+// Columnas que aparecen solas si existen en la hoja: ID, próxima y última asamblea, complejidad, administrador, ciudad,
 // bloqueo y siguiente acción (y compromiso / desviación solo con estados de tiempo encendidos).
 // Orden inicial: fecha límite más próxima (próxima asamblea − 7 días) si la hoja la tiene; si no, mayor avance.
 import { ETAPAS, ESTADOS, norm, pctTxt } from '../logica.js';
-import { esc, fmtFecha, chip, muestra, pasoTxt, hitoTxt, actorTag } from '../nucleo/ui.js';
+import { esc, fmtFecha, chip, muestra, pasoTxt, hitoTxt } from '../nucleo/ui.js';
 
 const local = { orden: null, q: '', comp: '', ctx: null };
 const COMPLEJIDADES = ['Baja', 'Media', 'Alta'];
@@ -19,7 +19,6 @@ function columnas(D, A, CONFIG) {
     { k: 'estado', t: 'Estado', v: r => ESTADOS[r.estado].rank, h: r => chip(r.estado) },
     { k: 'nombre', t: 'Condominio', v: r => norm(r.nombre), h: r => esc(r.nombre), cls: 'nm' },
     { k: 'paso', t: 'Siguiente paso', v: r => r.paso ? r.paso.i + r.paso.nivel.valor : 99, h: r => esc(pasoTxt(r)), cls: 'txt paso' },
-    { k: 'hace', t: 'Lo hace', v: r => norm(r.paso ? r.paso.hace : '') || '~', h: r => actorTag(r.paso && r.paso.hace) },
     ...A.sel.map(i => ({
       k: 'e' + i, t: ETAPAS[i].label, v: r => r.vals[i],
       h: r => {
@@ -38,7 +37,6 @@ function columnas(D, A, CONFIG) {
     c.push({ k: 'compromiso', t: 'Compromiso', v: r => r.compromiso ? r.compromiso.getTime() : Infinity, h: r => esc(fmtFecha(r.compromiso)) + (r.provisional ? ' <span class="est">(estándar)</span>' : '') });
     if (idx.inicio >= 0) c.push({ k: 'desv', t: 'Desv. vs plan', v: r => r.desv ?? Infinity, h: r => r.desv == null ? '—' : `${r.desv >= 0 ? '+' : ''}${(r.desv * 100).toFixed(0)} pp`, cls: 'r' });
   }
-  if (idx.responsable >= 0) c.push({ k: 'responsable', t: 'Responsable', v: r => norm(r.responsable) || '~', h: r => esc(r.responsable), cls: 'txt' });
   if (idx.bloqueo >= 0) c.push({ k: 'bloqueo', t: 'Bloqueo', v: r => norm(r.bloqueo) || '~', h: r => esc(r.bloqueo), cls: 'txt' });
   if (idx.siguiente >= 0) c.push({ k: 'siguiente', t: 'Siguiente acción', v: r => norm(r.siguiente) || '~', h: r => esc(r.siguiente), cls: 'txt' });
   return c;
@@ -68,7 +66,7 @@ export default {
   pestana: 'detalle',
   marco: false,
   titulo: 'Detalle por condominio',
-  descripcion: 'Tabla ordenable con siguiente paso, quién lo hace, criterios, fecha límite y bloqueos.',
+  descripcion: 'Tabla ordenable con siguiente paso, criterios, próxima asamblea y bloqueos.',
 
   montar(el) {
     el.innerHTML = `<div class="toolbar">
@@ -86,7 +84,7 @@ export default {
     el.querySelector('table').addEventListener('click', ev => {
       const b = ev.target.closest('[data-sort]'); if (!b || !local.ctx) return;
       const k = b.dataset.sort, actual = local.orden || {};
-      local.orden = actual.col === k ? { col: k, dir: -actual.dir } : { col: k, dir: ['nombre', 'estado', 'limite', 'paso', 'hace', 'clave', 'administrador', 'ciudad'].includes(k) ? 1 : -1 };
+      local.orden = actual.col === k ? { col: k, dir: -actual.dir } : { col: k, dir: ['nombre', 'estado', 'limite', 'paso', 'clave', 'administrador', 'ciudad'].includes(k) ? 1 : -1 };
       tabla(el);
     });
     el.querySelector('#buscar').addEventListener('input', ev => { local.q = ev.target.value; if (local.ctx) tabla(el); });

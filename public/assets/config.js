@@ -4,7 +4,7 @@
 // Cada regla está explicada en docs/MANUAL.md (sección 4).
 // =====================================================================
 
-// Quién hace o decide cada hito. Se usan como etiquetas en pantalla («Lo hace», «En manos de»).
+// Quién hace o decide cada hito. Solo como referencia interna: el tablero ya no los muestra.
 export const ACTORES = {
   pm: 'PM',
   admin: 'Administrador',
@@ -58,7 +58,7 @@ export const CONFIG = {
   //       hace       quién lo hace o lo decide
   //       registra   quién lo documenta: SIEMPRE el PM (todo avance del tablero lo registra el PM)
   //       evidencia  qué lo demuestra
-  //       aprobacion true = es una puerta de aprobación (aparece en «Requiere decisión»)
+  //       aprobacion true = es una hito de aprobación (★)
   //       requiere   { criterio: valor mínimo } que debe cumplirse para alcanzar este hito (hoy no se usa)
   // Si cambian los pesos en la hoja, cámbialos aquí; la pestaña «Calidad de datos» avisa cuando no coinciden.
   // ---------------------------------------------------------------------

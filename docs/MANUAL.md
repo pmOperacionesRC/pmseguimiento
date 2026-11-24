@@ -1,7 +1,7 @@
-# Manual del tablero de Planeación Operativa Anual
+# Manual del tablero Seguimiento Operación Condominial
 
 **RealCity México · Mantenimiento y Conservación · PMO**
-Versión 7.7 · noviembre 2026 · Responsable: PM de Proyectos
+Versión 7.8 · noviembre 2026 · Responsable: PM de Proyectos
 
 Este manual es para quien usa y alimenta el tablero: Dirección y el PM. Lo técnico (código, publicación, variables) está en `README.md`. La pestaña **Guía** del tablero repite en corto las definiciones de este manual.
 
@@ -26,21 +26,18 @@ Saber quién es dueño de qué / dejar el proyecto → 9
 
 ## 1. Para qué sirve
 
-**Objetivo:** que cada condominio tenga su Plan Operativo Anual con presupuesto aprobado antes de su fecha límite (fecha de asamblea menos 7 días), y saber cada semana cuánto falta, dónde se detiene y qué aprobación o decisión lo destraba.
+**Objetivo:** que cada condominio tenga sus entregables completos y su presupuesto aprobado antes de su fecha límite (fecha de asamblea menos 7 días), y saber cada semana cuánto falta y dónde se detiene.
 
-**Indicador principal:** planes aprobados (presupuesto aprobado por PM y gerencias) contra el total.
+**Indicadores principales:** condominios con entregables completos (los 5 criterios al 100%) y condominios con presupuesto aprobado, contra el total.
 
 ```
-Usuario (en orden de prioridad)       Pregunta que le responde                        Dónde
-1 Director General                    ¿Cuántos planes están aprobados? ¿Qué necesitas  Veredicto, Banda de cifras,
-                                      de mí?                                           Requiere decisión
-2 Dirección de Operaciones            ¿Qué análisis esperan mi validación?             Requiere decisión
-3 Gerencia contable y de operaciones  ¿Qué presupuestos esperan mi aprobación?         Requiere decisión
-4 PM de Proyectos                     ¿Qué sigue en cada condominio? ¿El dato es       Registrar, Detalle,
-                                      confiable?                                       Calidad de datos
-— Administradores                     Hacen el trabajo; no capturan: el PM registra su avance
-— Mesa directiva                      Externa: solo aparece como punto de espera
+Usuario                Pregunta que le responde                                Dónde
+Dirección              ¿Cuántos condominios tienen su presupuesto aprobado?    Veredicto, Banda de cifras
+                       ¿Cuántos tienen sus entregables completos?
+PM de Proyectos        ¿Qué sigue en cada condominio? ¿El dato es confiable?   Registrar, Detalle, Calidad de datos
 ```
+
+Todo avance que muestra el tablero lo registra el PM.
 
 **Principio de diseño:** la primera pantalla responde al Director en 10 segundos; lo demás son capas para quien opera.
 
@@ -71,7 +68,7 @@ Usuario (en orden de prioridad)       Pregunta que le responde                  
 
 ### 3.1 Columnas (encabezado en la fila 1, una fila por condominio)
 
-**La hoja se explica sola:** cada encabezado tiene una nota (pasa el cursor) con qué mide, quién lo captura y su alcance; los colores separan qué es cada columna (gris: datos del condominio · azul: avance de los criterios · gris claro en cursiva: se calcula, no escribir). **Todo avance lo registra el PM**; el paréntesis de cada opción («(Adm.)», «(Mesa)»…) dice quién hace el trabajo, no quién lo captura. La pestaña **«Guía de captura»** de la hoja reúne todo: columnas, escalas de cada criterio y reglas. Lo marcado [por confirmar] espera la definición del PM.
+**La hoja se explica sola:** cada encabezado tiene una nota (pasa el cursor) con qué mide y su alcance; los colores separan qué es cada columna (gris: datos del condominio · azul: avance de los criterios · gris claro en cursiva: se calcula, no escribir). **Todo avance lo registra el PM**; el paréntesis de cada opción («(Adm.)», «(Mesa)»…) dice quién hace el trabajo, no quién lo captura. La pestaña **«Guía de captura»** de la hoja reúne todo: columnas, escalas de cada criterio y reglas. Lo marcado [por confirmar] espera la definición del PM.
 
 No importan acentos ni mayúsculas en los nombres de columna. Las opcionales se activan solas en el tablero en cuanto existen; agrégalas **al final**.
 
@@ -86,17 +83,16 @@ Cronograma                Sí             Nivel de la lista (4.2)   50%         
 Presupuesto               Sí             Nivel de la lista (4.2)   20%             Criterio 5 · peso 30%
 Entregable                Sí             FÓRMULA, no se escribe    41%             Avance total del condominio
 ID                        Recomendada    Texto único               RC-001          Llave para Asana e historial (no la ciudad)
-Administrador             Recomendada    Texto                     Lic. Gómez      Detalle y Requiere decisión
+Administrador             Recomendada    Texto                     Lic. Gómez      Detalle
 Ciudad                    Opcional       Texto                     CDMX            Columna en Detalle (también «Plaza» o «Zona»)
 Próxima asamblea          Recomendada    DD/MM/AAAA                03/12/2026      Fecha límite = próxima − 7 días (ordena)
                                                                                    («Fecha asamblea» también se acepta)
 Última asamblea           Opcional       DD/MM/AAAA                20/11/2026      Detalle; avisa si es posterior a hoy
 Actividades ruta crítica  Recomendada    Número entero             12              Complejidad (Baja ≤ 5 · Media ≤ 15 · Alta)
 Ultimo AC                 Opcional       Fecha                     9 de abril 2026 Avisa si el análisis tiene más de 12 meses
-Responsable               Opcional       Texto                     Ing. Pérez      Detalle
 Bloqueo                   Opcional       Lo que se necesita        Falta cotización de impermeabilizante
-                                                                                   → aparece en «Requiere decisión»
-Siguiente acción          Opcional       Texto                     Visita 15/10    Detalle y decisiones
+                                                                                   → aparece en Detalle
+Siguiente acción          Opcional       Texto                     Visita 15/10    Detalle
 ```
 
 «Fecha inicio» y «Fecha compromiso» solo se usan si se encienden los estados de tiempo (4.5).
@@ -111,7 +107,7 @@ Siguiente acción          Opcional       Texto                     Visita 15/10
 ✔ Los hitos se registran en la pestaña «Registrar» (3.4): pone el porcentaje correcto, la fecha y la evidencia
 ✔ A mano en la hoja solo: condominios nuevos, Activo PM, ID, Administrador, Fecha asamblea, Actividades,
   Bloqueo, Siguiente acción, y porcentajes intermedios de Fichas o Comparativos (son continuos)
-✔ En los criterios, elige de la lista: la celda queda como «40% · Contratos, pólizas y recibos (Adm.)», así que se lee qué significa el porcentaje. El tablero toma el número del inicio. Fichas y Comparativos aceptan además un porcentaje intermedio (35%)
+✔ En los criterios, elige de la lista: la celda queda como «40% · Contratos, pólizas y recibos», así que se lee qué significa el porcentaje. El tablero toma el número del inicio. Fichas y Comparativos aceptan además un porcentaje intermedio (35%)
 ✔ Fichas y Comparativos: porcentaje continuo (proporción de fichas; promedio de las actividades de la ruta crítica)
 ✔ Escribe 0% cuando un criterio no ha iniciado (una celda vacía se marca como error)
 ✔ Un condominio por fila, nombre e ID únicos, sin espacios al final
@@ -177,7 +173,7 @@ Si alguien cambió el dato mientras registrabas  No escribe nada: actualiza y re
 
 ### 3.5 Activar el registro (una vez, unos 15 minutos)
 
-Lo hace el dueño de la hoja (cuenta pm.operaciones@realcity.mx). Solo hay que inventar una clave: la tuya para registrar. El secreto entre la hoja y el tablero lo genera el propio Apps Script.
+Se hace desde la cuenta dueña de la hoja ( pm.operaciones@realcity.mx). Solo hay que inventar una clave: la tuya para registrar. El secreto entre la hoja y el tablero lo genera el propio Apps Script.
 
 ```
 A · EN LA HOJA
@@ -226,7 +222,7 @@ Cada correctivo mayor o mejora que sale del análisis de criticidad es **una fil
 ```
 Condominio ▼    Proyecto                     Tipo ▼            Cuadro comparativo ▼                  Decisión de la mesa ▼
 Parque Alvea    Impermeabilización azotea    Correctivo mayor  100% · Decisión de la mesa ★ (Mesa)   Agregar al presupuesto
-Parque Alvea    Cambio de bombas             Correctivo mayor  60% · Matriz llena (Adm.)             —
+Parque Alvea    Cambio de bombas             Correctivo mayor  60% · Matriz llena                    —
 ```
 
 **Lo que calcula sola «Hoja 1»** (no se escribe):
@@ -252,60 +248,59 @@ Son los de la fórmula «Entregable» de la hoja. Si alguien cambia la fórmula 
 
 ### 4.2 Qué significa cada porcentaje (hitos)
 
-Cada porcentaje corresponde a un hito con su evidencia. ★ = puerta de aprobación: la decide otra persona y la **documenta el PM**. Estos mismos hitos serán las subtareas de Asana (sección 7). La pestaña Guía muestra estas tablas tal como están configuradas.
+Cada porcentaje corresponde a un hito con su evidencia. ★ = hito de aprobación. **Todo hito lo registra el PM.** Estos mismos hitos serán las subtareas de Asana (sección 7). La pestaña Guía muestra estas tablas tal como están configuradas.
 
-**Criticidad** · lo lleva PM · peso 25%
-
-```
-%     Hito                            Lo hace                              Registra       Evidencia
-25%   Diagnóstico disponible          PM                                   PM             Análisis vigente revisado o reporte del recorrido en sitio
-50%   Vulnerabilidades jerarquizadas  PM                                   PM             Lista jerarquizada: mantenimiento menor preventivo / mayor correctivo
-75%   Ruta crítica                    PM                                   PM             Diagrama de red con la ruta crítica
-100%  Validado y enviado ★            Dirección de Operaciones             PM             Correo o minuta de validación y envío al administrador
-```
-
-**Fichas técnicas** · lo lleva Administrador · peso 10% · en paralelo · porcentaje continuo
+**Criticidad** · peso 25% · ruta principal
 
 ```
-%     Hito                            Lo hace                              Registra       Evidencia
-25%   Inventario de equipos           Administrador                        Administrador  Lista de equipos del condominio (sale del recorrido)
-50%   Mitad de las fichas             Administrador                        Administrador  Fichas archivadas en la carpeta del condominio
-75%   Tres cuartas partes             Administrador                        Administrador  Fichas archivadas en la carpeta del condominio
-100%  Todas las fichas                Administrador                        Administrador  Una ficha por equipo del inventario
+%     Hito                                     Evidencia
+25%   Diagnóstico disponible                   Análisis vigente revisado o reporte del recorrido en sitio
+50%   Vulnerabilidades jerarquizadas           Lista jerarquizada: mantenimiento menor preventivo / mayor correctivo
+75%   Ruta crítica                             Diagrama de red con la ruta crítica
+100%  Validado y enviado ★                     Correo o minuta de validación y envío al administrador
 ```
 
-**Comparativos** · lo lleva Administrador · peso 25% · en paralelo · porcentaje continuo · uno por cada correctivo y mejora (sale de la etapa 5 del Presupuesto)
+**Fichas técnicas** · peso 10% · en paralelo · porcentaje continuo
 
 ```
-%     Hito                            Lo hace                              Registra       Evidencia
-20%   Cotizaciones solicitadas        Administrador                        Administrador  Solicitudes enviadas a proveedores
-40%   Tres cotizaciones recibidas     Administrador                        Administrador  Mínimo tres cotizaciones por actividad
-60%   Matriz llena                    Administrador                        Administrador  Cuadro comparativo con precios y alcances
-80%   Evaluación del PM               PM                                   PM             Evaluación y recomendación del PM en la matriz
-100%  Decisión de la mesa directiva ★ Mesa directiva                       PM             Acta o minuta: ejecutar ya o agregar al presupuesto
+%     Hito                                     Evidencia
+25%   Inventario de equipos                    Lista de equipos del condominio (sale del recorrido)
+50%   Mitad de las fichas                      Fichas archivadas en la carpeta del condominio
+75%   Tres cuartas partes                      Fichas archivadas en la carpeta del condominio
+100%  Todas las fichas                         Una ficha por equipo del inventario
 ```
 
-**Cronograma** · lo lleva Administrador · peso 10% · en paralelo
+**Comparativos** · peso 25% · en paralelo · porcentaje continuo · se calcula solo desde «Proyectos»
 
 ```
-%     Hito                            Lo hace                              Registra       Evidencia
-25%   Vencimientos de contratos y pólizasAdministrador                        Administrador  Fechas de firma, renovación y vencimiento
-50%   Preventivos por equipo          Administrador                        Administrador  Frecuencia de mantenimiento por equipo
-75%   Fechas clave del condominio     Administrador                        Administrador  Asambleas, pagos, trámites y correctivos programados
-100%  Revisado por el PM              PM                                   PM             Cronograma en la plantilla estándar con visto bueno
+%     Hito                                     Evidencia
+20%   Cotizaciones solicitadas                 Solicitudes enviadas a proveedores
+40%   Tres cotizaciones recibidas              Mínimo tres cotizaciones por actividad
+60%   Matriz llena                             Cuadro comparativo con precios y alcances
+80%   Evaluación del PM                        Evaluación y recomendación del PM en la matriz
+100%  Decisión de la mesa directiva ★          Acta o minuta: ejecutar ya o agregar al presupuesto
 ```
 
-**Presupuesto** · lo lleva Administrador · peso 30% · ruta principal
+**Cronograma** · peso 10% · en paralelo
 
 ```
-%     Hito                                   Lo hace                              Registra       Evidencia
-20%   Método explicado y carpeta compartida  PM                                   PM             Sesión con el administrador y acceso a la carpeta compartida
-40%   Contratos, pólizas y recibos           Administrador                        Administrador  Contratos, pólizas y recibos de compra en la carpeta compartida
-60%   Gastos fijos y variables               Administrador                        Administrador  Gastos fijos y variables capturados en la plantilla
-80%   Mantenimiento preventivo documentado   Administrador                        Administrador  Partidas de preventivo con su contrato o cotización
-100%  Correctivos y mejoras · aprobado ★     Gerencias contable y de operaciones  PM             Correctivos y mejoras identificados y correo de aprobación de ambas gerencias
+%     Hito                                     Evidencia
+25%   Vencimientos de contratos y pólizas      Fechas de firma, renovación y vencimiento
+50%   Preventivos por equipo                   Frecuencia de mantenimiento por equipo
+75%   Fechas clave del condominio              Asambleas, pagos, trámites y correctivos programados
+100%  Revisado por el PM                       Cronograma en la plantilla estándar con visto bueno
 ```
 
+**Presupuesto** · peso 30% · ruta principal
+
+```
+%     Hito                                     Evidencia
+20%   Método explicado y carpeta compartida    Sesión con el administrador sobre el método y acceso a la carpeta compartida
+40%   Contratos, pólizas y recibos             Contratos, pólizas y recibos de compra en la carpeta compartida
+60%   Gastos fijos y variables                 Gastos fijos y variables capturados en la plantilla
+80%   Mantenimiento preventivo documentado     Partidas de preventivo con su contrato o cotización
+100%  Correctivos y mejoras · aprobado ★       Correctivos y mejoras identificados y correo de aprobación de gerencia contable y de operaciones
+```
 La etapa 5 incluye identificar los correctivos y proyectos de mejora (de ahí sale un cuadro comparativo para cada uno) y solo cuenta como terminada cuando las gerencias aprueban el presupuesto.
 
 Fichas: el porcentaje es la proporción de fichas reunidas sobre el inventario. Comparativos: es el promedio de las actividades de la ruta crítica (cada una pasa por los cinco hitos). Por eso esos dos criterios aceptan cualquier porcentaje.
@@ -321,18 +316,17 @@ Recorrido ─▶ CRITICIDAD ─▶ ★ Dir. Ops ─▶ PRESUPUESTO: 1 método y 
    en paralelo: FICHAS TÉCNICAS · CRONOGRAMA
 ```
 
-**Sin requisitos entre criterios:** cada criterio avanza libre y el tablero no bloquea ni marca «avance sin requisito». La ruta principal (Criticidad → Presupuesto) solo decide qué se muestra como siguiente paso. Las puertas ★ pendientes aparecen en «Requiere decisión» aunque no sean el siguiente paso (por ejemplo, la decisión de la mesa directiva mientras avanza el presupuesto).
+**Sin requisitos entre criterios:** cada criterio avanza libre y el tablero no bloquea ni marca «avance sin requisito». La ruta principal (Criticidad → Presupuesto) solo decide qué se muestra como siguiente paso.
 
 ### 4.4 Cifras
 
 ```
-Planes aprobados          = condominios con los 5 criterios al 100% (indicador principal)
+Entregables completos     = condominios con los 5 criterios al 100%
+Presupuestos aprobados    = condominios con Presupuesto al 100%, aunque falten otros entregables
 Avance de un condominio   = su «Entregable» (si falta, el tablero hace la misma suma; vacío cuenta 0%)
 Avance ponderado          = promedio del avance de los condominios a la vista
 Siguiente paso            = siguiente hito del primer criterio que ya puede avanzar, con preferencia por la
-                            ruta principal (Criticidad → Presupuesto); dice quién lo hace
-En manos de               = condominios con trabajo abierto (frente activo o con avance), por quién tiene su
-                            siguiente paso
+                            ruta principal (Criticidad → Presupuesto)
 Esperando aprobación      = condominios con una puerta ★ como siguiente hito de cualquier criterio
 Cuello de botella         = criterio con más condominios iniciados y sin cerrar (ahí se acumula el trabajo)
 Fecha límite              = fecha de asamblea − 7 días. Solo ordena las listas
@@ -342,8 +336,8 @@ Complejidad               = por actividades de la ruta crítica: ≤ 5 Baja · 6
 ### 4.5 Estados (cada condominio recibe uno)
 
 ```
-Plan aprobado         Los 5 criterios al 100%
-Esperando aprobación  Su siguiente hito es una puerta ★ (Dirección de Operaciones, mesa directiva o gerencias)
+Entregables completos Los 5 criterios al 100%
+Esperando aprobación  Su siguiente hito es una aprobación ★
 En espera             Fuera del frente activo, con trabajo iniciado
 En curso              Frente activo con avance
 Por iniciar           Frente activo en 0%
@@ -355,14 +349,14 @@ Sin clasificar        «Activo PM» vacío
 
 ### 4.6 Botón «Criterios»
 
-Permite ver el programa por criterio o por responsable (atajos «PM» y «Administrador»).
+Permite ver el programa por criterio (atajo «Todos» para volver a los 5).
 
 ```
 Con una parte de los criterios, cambia:          No cambia (siempre con los 5):
 Avance: solo los elegidos, con sus pesos         Estado de cada condominio
   repartidos al 100% (Comparativos 25 +           Siguiente paso
   Presupuesto 30 → 45% / 55%)                    Calidad de datos
-«Planes aprobados» → «Criterios cerrados»
+«Entregables completos» → «Criterios cerrados»
 Flujo, cuello, barras, Detalle y Tendencia
 ```
 
@@ -396,14 +390,12 @@ Alcance      Todos · Frente activo · Con avance
 Criterios    Qué criterios entran en las cifras (4.6); Alcance y Criterios se recuerdan en cada navegador
 
 RESUMEN, en orden de lectura
- 1 Veredicto              Planes aprobados, aprobaciones pendientes, atasco y fecha límite más próxima
- 2 Banda de cifras        Planes aprobados · Avance ponderado · Cuello de botella · En manos de
- 3 Flujo del plan anual   01 Diagnóstico → 02 Plan maestro → 03 Ejecución y control; quién lleva cada criterio
- 4 Requiere decisión      Por aprobador (Dirección de Operaciones, mesa directiva, gerencias) → bloqueos →
-                          trabajo detenido → frente sin arrancar; dentro de cada grupo, fecha límite más próxima
- 5 Avance por condominio  Barra por criterio (pasa el cursor: hito de cada criterio y siguiente paso)
- 6 Tendencia              Curva semanal y fecha estimada (con Historial)
-DETALLE    Tabla con siguiente paso, quién lo hace, criterios, fecha límite, complejidad y administrador;
+ 1 Veredicto              Entregables completos, aprobaciones pendientes, atasco y fecha límite más próxima
+ 2 Banda de cifras        Entregables completos · Avance ponderado · Cuello de botella · Presupuestos aprobados
+ 3 Flujo                  01 Diagnóstico → 02 Plan maestro → 03 Ejecución y control
+ 4 Avance por condominio  Barra por criterio (pasa el cursor: hito de cada criterio y siguiente paso)
+ 5 Tendencia              Curva semanal y fecha estimada (con Historial)
+DETALLE    Tabla con siguiente paso, criterios, fecha límite, complejidad y administrador;
            filtro por complejidad; orden inicial por fecha límite
 REGISTRAR  Un condominio a la vez: hito cumplido y siguiente por criterio; registra o corrige (3.4).
            Muestra todos los condominios y los cinco criterios, sin importar Alcance ni Criterios
@@ -418,12 +410,12 @@ GUÍA       Escalas de cada criterio, flujo, definiciones y estados vigentes
 **Semana**
 
 ```
-Al momento  Quien cumple un hito lo registra en «Registrar»; el PM registra las aprobaciones en menos de
-            48 horas, con la fecha de la aprobación
-Lun–Jue     El PM revisa «Hitos» (lo registrado por otros) y actualiza Bloqueo y fechas de asamblea
+Al momento  El PM registra cada hito cumplido; las aprobaciones, en menos de 48 horas y con la fecha
+            de la aprobación
+Lun–Jue     El PM actualiza Bloqueo y fechas de asamblea
 Viernes   Antes de la foto: revisar que no quede ninguna aprobación sin documentar
           El PM agrega la foto semanal a «Historial» (3.3)
-Lunes     Revisión con Dirección: Veredicto → Requiere decisión (por aprobador) → acuerdos a la hoja
+Lunes     Revisión con Dirección: Veredicto → Banda de cifras → Detalle → acuerdos a la hoja
           (Bloqueo / Siguiente acción)
 ```
 
@@ -554,6 +546,8 @@ v7.7  Pestaña «Proyectos» (un proyecto = un cuadro comparativo): Comparativos
       próxima y última asamblea; Presupuesto en 5 etapas (la 5 incluye la aprobación de gerencias); sin
       requisitos entre criterios; ruta principal Criticidad → Presupuesto; toda puerta ★ pendiente en
       «Requiere decisión»
+v7.8  «Seguimiento Operación Condominial»: «Entregables completos» en lugar de «Plan aprobado»; cifra
+      «Presupuestos aprobados»; sin «Requiere decisión» ni textos de quién hace cada hito (en tablero y hoja)
 v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,
       textos para Dirección
 ```

@@ -1,7 +1,7 @@
 /**
  * @OnlyCurrentDoc  Permiso mínimo: el script solo puede tocar ESTA hoja, ninguna otra del Drive.
  *
- * Registro de hitos del tablero de Planeación Operativa Anual (RealCity México).
+ * Registro de hitos del tablero Seguimiento Operación Condominial (RealCity México).
  *
  * Vive DENTRO de la hoja: Extensiones › Apps Script. Lo llama solo el servidor del tablero (api/registrar.js),
  * que ya revisó quién registra y las reglas del plan. Aquí solo se escribe, con cuidado:

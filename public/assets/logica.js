@@ -1,6 +1,6 @@
 // Cálculos del tablero: interpreta la hoja y obtiene cifras, estados, siguiente paso y revisiones de calidad.
 // No dibuja nada; lo usan la pantalla y las pruebas. Cada regla está explicada en docs/MANUAL.md (sección 4).
-import { CONFIG, ACTORES } from './config.js';
+import { CONFIG } from './config.js';
 
 const ETAPAS = CONFIG.etapas;
 const K = ETAPAS.length;
@@ -40,7 +40,7 @@ const ESTADOS = {
   en_curso:       { label: 'En curso',             sev: 'info',    rank: 5,  regla: () => 'Frente activo con avance.' },
   por_iniciar:    { label: 'Por iniciar',          sev: 'info',    rank: 6,  regla: () => 'Frente activo en 0%.' },
   en_tiempo:      { label: 'En tiempo',            sev: 'good',    rank: 7,  tiempo: true, regla: u => `A menos de ${-u.riesgo * 100} pp del plan, o adelantado.` },
-  entregado:      { label: 'Plan aprobado',        sev: 'good',    rank: 8,  regla: () => 'Los 5 criterios al 100%: presupuesto aprobado por PM y gerencias.' },
+  entregado:      { label: 'Entregables completos', sev: 'good',   rank: 8,  regla: () => 'Los 5 criterios al 100%.' },
   backlog:        { label: 'Sin iniciar',          sev: 'neutral', rank: 9,  regla: () => 'Fuera del frente activo y sin avance.' },
   sin_clasificar: { label: 'Sin clasificar',       sev: 'neutral', rank: 10, regla: () => '"Activo PM" vacío: no entra en ningún filtro de frente.' },
 };
@@ -56,7 +56,7 @@ function parsePct(v) {
   if (typeof v === 'number') return isNaN(v) ? null : clamp01(v > 1 ? v / 100 : v);
   const s = String(v).trim().replace(/\s/g, '');
   if (!s) return null;
-  // Celda con etiqueta de la lista de la hoja: «40% · Contratos, pólizas y recibos (Adm.)» → 0.4
+  // Celda con etiqueta de la lista de la hoja: «40% · Contratos, pólizas y recibos» → 0.4
   const conPct = s.match(/^(\d+(?:[.,]\d+)?)%/);
   if (conPct) return clamp01(parseFloat(conPct[1].replace(',', '.')) / 100);
   const n = parseFloat(s.replace('%', '').replace(',', '.'));
@@ -64,11 +64,8 @@ function parsePct(v) {
   return clamp01(s.endsWith('%') ? n / 100 : (n > 1 ? n / 100 : n));
 }
 
-// Abreviatura de quien hace cada hito, para las etiquetas de la hoja.
-const CORTO = { [ACTORES.pm]: 'PM', [ACTORES.admin]: 'Adm.', [ACTORES.dirOps]: 'Dir. Ops.', [ACTORES.mesa]: 'Mesa', [ACTORES.gerencias]: 'Gerencias' };
-
 /**
- * Texto de la lista desplegable de la hoja para un nivel: «40% · Contratos, pólizas y recibos (Adm.)».
+ * Texto de la lista desplegable de la hoja para un nivel: «40% · Contratos, pólizas y recibos» (★ = aprobación).
  * Lo usan la «Guía de captura» de la hoja y el registro (escribe la etiqueta, no solo el número).
  * @param {object} etapa  criterio de CONFIG.etapas
  * @param {number} valor  0 o el valor de uno de sus niveles
@@ -77,7 +74,7 @@ function etiquetaNivel(etapa, valor) {
   if (!(valor > EPS)) return '0% · Sin iniciar';
   const n = (etapa.niveles || []).find(x => Math.abs(x.valor - valor) < EPS);
   const pct = `${Math.round(valor * 100)}%`;
-  return n ? `${pct} · ${n.hito}${n.aprobacion ? ' ★' : ''} (${CORTO[n.hace] || n.hace})` : pct;
+  return n ? `${pct} · ${n.hito}${n.aprobacion ? ' ★' : ''}` : pct;
 }
 
 /** TRUE/FALSE de una celda (acepta verdadero, sí, x…). Vacío o no reconocido → null. */
@@ -173,7 +170,7 @@ const disponible = (vals, i) => vals[i] < 1 - EPS && (ETAPAS[i].depende || []).e
  * Entre los criterios que pueden avanzar, se prefiere la ruta principal (Criticidad → Comparativos → Presupuesto)
  * sobre los paralelos (Fichas, Cronograma); a igualdad, el orden de la hoja.
  * @param {number[]} vals  avance de cada criterio (0–1), en el orden de CONFIG.etapas
- * @returns {null | { i, etapa, nivel, hace, aprobacion, paralelos: string[] }}  null = plan aprobado
+ * @returns {null | { i, etapa, nivel, hace, aprobacion, paralelos: string[] }}  null = entregables completos
  */
 function siguientePaso(vals) {
   const abiertos = TODOS.filter(i => disponible(vals, i));

@@ -1,16 +1,18 @@
-// Banda de cifras: planes aprobados (indicador principal), avance, cuello de botella y en manos de quién está el trabajo.
+// Banda de cifras: entregables completos, avance, cuello de botella y presupuestos aprobados.
 // Con estados de tiempo encendidos (CONFIG.estadosDeTiempo), la cuarta cifra vuelve a ser Puntualidad.
-import { K, PESOS_IGUALES, pctTxt } from '../logica.js';
-import { esc, plural, unir, actorTag } from '../nucleo/ui.js';
+import { K, PESOS_IGUALES, ETAPAS, pctTxt } from '../logica.js';
+import { esc, plural, unir } from '../nucleo/ui.js';
+
+const iPres = ETAPAS.findIndex(e => e.key === 'presupuesto');
 
 export default {
   id: 'cifras',
   pestana: 'resumen',
   marco: false,
   titulo: 'Banda de cifras',
-  descripcion: 'Planes aprobados, avance ponderado, cuello de botella y en manos de quién está el trabajo abierto.',
+  descripcion: 'Entregables completos, avance ponderado, cuello de botella y presupuestos aprobados.',
 
-  render(el, { A, CONFIG }) {
+  render(el, { A, CONFIG, filas }) {
     const nSel = A.sel.length;
     // Con criterios parciales (botón «Criterios»), los pesos de los elegidos se reparten el 100%.
     const pesos = A.parcial
@@ -21,7 +23,7 @@ export default {
 
     const aprobados = A.parcial
       ? { label: 'Criterios cerrados', sub: `Condominios con ${nSel === 1 ? 'el criterio elegido' : `los ${nSel} criterios elegidos`} al 100%` }
-      : { label: 'Planes aprobados', sub: 'Presupuesto aprobado por PM y gerencias' };
+      : { label: 'Entregables completos', sub: `Los ${K} criterios al 100%` };
 
     let cuarta;
     if (CONFIG.estadosDeTiempo) {
@@ -31,11 +33,11 @@ export default {
         : `<p class="k-value">${A.enTiempo} <small>de ${A.conCompromiso} en tiempo</small></p>
            <p class="k-sub">${tarde ? `<span class="chip sev-crit"><i></i>${tarde} tarde</span> ` : ''}${A.enRiesgo ? `<span class="chip sev-serious"><i></i>${A.enRiesgo} en riesgo</span>` : ''}${!tarde && !A.enRiesgo ? 'Nadie fuera de umbral' : ''}</p>`}`;
     } else {
-      const lista = [...A.enManos].sort((a, b) => b[1].length - a[1].length)
-        .map(([actor, l]) => `<li title="${esc(actor)}: ${l.length}">${actorTag(actor)}<b>${l.length}</b></li>`).join('');
-      cuarta = `<p class="k-label">En manos de</p>
-        <p class="k-value">${A.abiertos} <small>${A.abiertos === 1 ? 'condominio' : 'condominios'} con trabajo abierto</small></p>
-        ${lista ? `<ul class="k-lista">${lista}</ul>` : '<p class="k-sub">Ningún trabajo abierto</p>'}`;
+      // Presupuesto aprobado (etapa 5) aunque falten otros entregables: la pregunta principal de Dirección.
+      const aprob = iPres < 0 ? 0 : filas.filter(r => r.vals[iPres] >= 0.999).length;
+      cuarta = `<p class="k-label">Presupuestos aprobados</p>
+        <p class="k-value">${aprob} <small>de ${A.n}</small></p>
+        <p class="k-sub">Presupuesto al 100%, aunque falten otros entregables</p>`;
     }
 
     el.innerHTML = `<div class="kpis" aria-live="polite">
@@ -56,8 +58,7 @@ export default {
         <p class="k-sub">${!c ? 'Ningún criterio acumula trabajo'
           : (A.cuelloPor === 'proceso'
             ? `${plural(c.proceso, 'condominio lo tiene', 'condominios lo tienen')} iniciado sin cerrar`
-            : `${plural(c.espera, 'condominio', 'condominios')} con ${esc(unir(c.requisitos.map(s => s.toLowerCase())))} ${c.requisitos.length > 1 ? 'listos' : 'lista'} ${c.espera === 1 ? 'espera' : 'esperan'} aquí`)
-          + (c.etapa.responsable ? ` · lo lleva ${esc(c.etapa.responsable)}` : '')}</p>
+            : `${plural(c.espera, 'condominio', 'condominios')} con ${esc(unir(c.requisitos.map(s => s.toLowerCase())))} ${c.requisitos.length > 1 ? 'listos' : 'lista'} ${c.espera === 1 ? 'espera' : 'esperan'} aquí`)}</p>
       </div>
       <div class="kpi">${cuarta}</div>
     </div>`;
