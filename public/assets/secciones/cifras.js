@@ -53,9 +53,11 @@ export default {
       <div class="kpi">
         <p class="k-label">Cuello de botella</p>
         <p class="k-value k-text">${c ? esc(c.etapa.label) : 'Sin atasco'}</p>
-        <p class="k-sub">${c
-          ? `${plural(c.espera, 'condominio', 'condominios')} con ${esc(unir(c.requisitos.map(s => s.toLowerCase())))} ${c.requisitos.length > 1 ? 'listos' : 'lista'} ${c.espera === 1 ? 'espera' : 'esperan'} aquí${c.etapa.responsable ? ` · lo lleva ${esc(c.etapa.responsable)}` : ''}`
-          : 'Ningún criterio acumula espera'}</p>
+        <p class="k-sub">${!c ? 'Ningún criterio acumula trabajo'
+          : (A.cuelloPor === 'proceso'
+            ? `${plural(c.proceso, 'condominio lo tiene', 'condominios lo tienen')} iniciado sin cerrar`
+            : `${plural(c.espera, 'condominio', 'condominios')} con ${esc(unir(c.requisitos.map(s => s.toLowerCase())))} ${c.requisitos.length > 1 ? 'listos' : 'lista'} ${c.espera === 1 ? 'espera' : 'esperan'} aquí`)
+          + (c.etapa.responsable ? ` · lo lleva ${esc(c.etapa.responsable)}` : '')}</p>
       </div>
       <div class="kpi">${cuarta}</div>
     </div>`;

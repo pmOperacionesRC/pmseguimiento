@@ -1,13 +1,16 @@
 // Detalle: tabla ordenable y con búsqueda de todos los condominios del alcance. Pensada para el PM y gerencias.
 // Columnas fijas: estado, condominio, siguiente paso, quién lo hace, criterios elegidos y avance.
-// Columnas que aparecen solas si existen en la hoja: ID, fecha límite, complejidad, administrador, ciudad, responsable,
+// Columnas que aparecen solas si existen en la hoja: ID, próxima y última asamblea, complejidad, administrador, ciudad, responsable,
 // bloqueo y siguiente acción (y compromiso / desviación solo con estados de tiempo encendidos).
-// Orden inicial: fecha límite más próxima si la hoja tiene «Fecha asamblea»; si no, mayor avance.
+// Orden inicial: fecha límite más próxima (próxima asamblea − 7 días) si la hoja la tiene; si no, mayor avance.
 import { ETAPAS, ESTADOS, norm, pctTxt } from '../logica.js';
-import { esc, fmtFecha, chip, muestra, pasoTxt, hitoTxt, diasTxt, actorTag } from '../nucleo/ui.js';
+import { esc, fmtFecha, chip, muestra, pasoTxt, hitoTxt, actorTag } from '../nucleo/ui.js';
 
 const local = { orden: null, q: '', comp: '', ctx: null };
 const COMPLEJIDADES = ['Baja', 'Media', 'Alta'];
+
+// Días a la fecha límite (asamblea − 7) dicho corto, para la columna de la próxima asamblea.
+const limiteTxt = d => d == null ? '' : d === 0 ? 'límite hoy' : d > 0 ? `límite en ${d} ${d === 1 ? 'día' : 'días'}` : `límite vencido hace ${-d} ${d === -1 ? 'día' : 'días'}`;
 
 function columnas(D, A, CONFIG) {
   const idx = D.idx, c = [];
@@ -26,7 +29,8 @@ function columnas(D, A, CONFIG) {
     })),
     { k: 'avance', t: A.parcial ? 'Avance criterios' : 'Avance', v: r => r.avance, h: r => `<b>${pctTxt(r.avance, 1)}</b>`, cls: 'r' },
   );
-  if (idx.asamblea >= 0) c.push({ k: 'limite', t: 'Fecha límite', v: r => r.diasLimite ?? Infinity, h: r => r.fechaLimite ? `${esc(fmtFecha(r.fechaLimite))} <span class="est">${esc(diasTxt(r.diasLimite))}</span>` : '—' });
+  if (idx.asamblea >= 0) c.push({ k: 'limite', t: 'Próxima asamblea', v: r => r.diasLimite ?? Infinity, h: r => r.asamblea ? `${esc(fmtFecha(r.asamblea))} <span class="est">${esc(limiteTxt(r.diasLimite))}</span>` : '—' });
+  if (idx.ultimaAsamblea >= 0) c.push({ k: 'ultima', t: 'Última asamblea', v: r => r.ultimaAsamblea ? -r.ultimaAsamblea.getTime() : Infinity, h: r => esc(r.ultimaAsamblea ? fmtFecha(r.ultimaAsamblea) : '—') });
   if (idx.actividades >= 0) c.push({ k: 'complejidad', t: 'Complejidad', v: r => r.actividades ?? -1, h: r => r.complejidad ? `${r.complejidad} <span class="est">${r.actividades} act.</span>` : '—' });
   if (idx.administrador >= 0) c.push({ k: 'administrador', t: 'Administrador', v: r => norm(r.administrador) || '~', h: r => esc(r.administrador), cls: 'txt' });
   if (idx.ciudad >= 0) c.push({ k: 'ciudad', t: 'Ciudad', v: r => norm(r.ciudad) || '~', h: r => esc(r.ciudad), cls: 'txt' });

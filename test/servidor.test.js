@@ -95,6 +95,13 @@ test('errores claros: enlace caído, nombre inválido, enlace ajeno', async () =
 test('sin CSV_URL se lee al instante la hoja de la empresa', () => {
   assert.match(enlaceDe('', {}), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=0$/);
   assert.equal(enlaceDe('bloqueos', { CSV_BLOQUEOS_URL: URL_HIS }), URL_HIS);
+  // Pestañas de la misma hoja declaradas en config.js › pestanasHoja: sin variable, con el gid escrito ahí
+  const P = { hallazgos: 123 };
+  assert.match(enlaceDe('hallazgos', {}, P), /^https:\/\/docs\.google\.com\/spreadsheets\/d\/1o8DJnbz[\w-]+\/edit#gid=123$/);
+  assert.equal(enlaceDe('hallazgos', { CSV_URL: URL_EDIT }, P), `https://docs.google.com/spreadsheets/d/${ID}/edit#gid=123`);
+  assert.equal(enlaceDe('hallazgos', { CSV_HALLAZGOS_URL: URL_HIS }, P), URL_HIS);
+  assert.equal(enlaceDe('hallazgos', { CSV_URL: URL_PUB }, P), '');               // con el enlace publicado no hay hoja de dónde tomarla
+  assert.equal(enlaceDe('historial', {}), '');
 });
 
 test('middleware: sin variables deja pasar; con variables pide usuario y contraseña', async () => {
@@ -158,8 +165,8 @@ test('registro: escribe fila, columna y bitácora correctas, y el texto nunca es
   assert.equal(r.status, 200, j.error);
   assert.equal(j.mensaje, 'Torre Norte · Criticidad 100% · Validado y enviado');
   const p = G.enviado;
-  assert.deepEqual([p.secreto, p.gid, p.fila, p.columna, p.columnaNombre, p.encabezado, p.esperado, p.valor, p.hojaBitacora],
-    ['secreto-de-prueba', 0, 2, 8, 3, 'Criticidad', 0.75, 1, 'Hitos']);
+  assert.deepEqual([p.secreto, p.gid, p.fila, p.columna, p.columnaNombre, p.encabezado, p.esperado, p.valor, p.hojaBitacora, p.etiqueta],
+    ['secreto-de-prueba', 0, 2, 8, 3, 'Criticidad', 0.75, 1, 'Hitos', '100% · Validado y enviado ★ (Dir. Ops.)']);
   const [registrado, ...resto] = p.bitacora;
   assert.match(registrado, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
   assert.deepEqual(resto, ["'RC-001", "'Torre Norte", "'Criticidad", "'Validado y enviado", '100%', '75%', '2026-11-03',
@@ -172,7 +179,6 @@ test('registro: rechaza lo que rompe las reglas del plan, sin escribir', async (
   const casos = [
     [{ ...TORRE, evidencia: '' }, 422, /evidencia/],                                                       // aprobación sin evidencia
     [{ ...TORRE, anterior: 0.5 }, 409, /cambió a 75%/],                                                    // la hoja cambió
-    [{ ...TORRE, criterio: 'comparativos', valor: 0.2, anterior: 0 }, 422, /Requiere Criticidad al 100%/],  // requisito
     [{ ...TORRE, valor: 0.5, evidencia: '' }, 422, /motivo/],                                              // hacia atrás sin motivo
     [{ ...TORRE, valor: 0.6 }, 422, /no es un hito/],
     [{ ...TORRE, condominio: 'No existe' }, 404, /No encontré/],
@@ -243,6 +249,9 @@ test('Apps Script: escribe el porcentaje y la bitácora; un texto con «=» qued
   const gs = appsScript({ celdas: celdasBase() });
   assert.deepEqual(gs.llamar(PEDIDO), { ok: true });
   assert.equal(gs.libro.hojas[0].celdas[1][2], 1);
+  const conEtiqueta = appsScript({ celdas: [['a', 'Condominio', 'Criticidad'], [true, 'Torre Norte', '75% · Ruta crítica (PM)']] });
+  assert.deepEqual(conEtiqueta.llamar({ ...PEDIDO, etiqueta: '100% · Validado y enviado ★ (Dir. Ops.)' }), { ok: true });   // lee la etiqueta actual
+  assert.equal(conEtiqueta.libro.hojas[0].celdas[1][2], '100% · Validado y enviado ★ (Dir. Ops.)');                       // y escribe la nueva
   assert.deepEqual(JSON.parse(JSON.stringify(gs.bitacora.filas)), [['2026-11-09 10:00', "'RC-001", "'Torre Norte", "'=1+1"]]);   // otro «realm»: se compara como JSON
   assert.match(gs.llamar({ ...PEDIDO, secreto: 'otro' }).error, /no coincide/);
 });

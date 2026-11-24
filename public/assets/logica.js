@@ -1,6 +1,6 @@
 // Cálculos del tablero: interpreta la hoja y obtiene cifras, estados, siguiente paso y revisiones de calidad.
 // No dibuja nada; lo usan la pantalla y las pruebas. Cada regla está explicada en docs/MANUAL.md (sección 4).
-import { CONFIG } from './config.js';
+import { CONFIG, ACTORES } from './config.js';
 
 const ETAPAS = CONFIG.etapas;
 const K = ETAPAS.length;
@@ -19,7 +19,8 @@ const COLS = {
   nombre:        { label: 'Condominio',               alias: ['condominio', 'nombre', 'inmueble'], requerida: true },
   administrador: { label: 'Administrador',            alias: ['administrador', 'administradora', 'admin'] },
   ciudad:        { label: 'Ciudad',                   alias: ['ciudad', 'plaza', 'zona', 'region'] },
-  asamblea:      { label: 'Fecha asamblea',           alias: ['fecha asamblea', 'fecha de asamblea', 'asamblea'] },
+  asamblea:      { label: 'Próxima asamblea',         alias: ['proxima asamblea', 'fecha proxima asamblea', 'fecha de la proxima asamblea', 'fecha asamblea', 'fecha de asamblea', 'asamblea'] },
+  ultimaAsamblea: { label: 'Última asamblea',          alias: ['ultima asamblea', 'fecha ultima asamblea', 'fecha de la ultima asamblea'] },
   actividades:   { label: 'Actividades ruta crítica', alias: ['actividades ruta critica', 'actividades de la ruta critica', 'actividades'] },
   ultimoAC:      { label: 'Ultimo AC',                alias: ['ultimo ac', 'fecha ultimo ac', 'ultimo analisis de criticidad'] },
   responsable:   { label: 'Responsable',              alias: ['responsable', 'encargado', 'owner'] },
@@ -55,9 +56,28 @@ function parsePct(v) {
   if (typeof v === 'number') return isNaN(v) ? null : clamp01(v > 1 ? v / 100 : v);
   const s = String(v).trim().replace(/\s/g, '');
   if (!s) return null;
+  // Celda con etiqueta de la lista de la hoja: «40% · Contratos, pólizas y recibos (Adm.)» → 0.4
+  const conPct = s.match(/^(\d+(?:[.,]\d+)?)%/);
+  if (conPct) return clamp01(parseFloat(conPct[1].replace(',', '.')) / 100);
   const n = parseFloat(s.replace('%', '').replace(',', '.'));
   if (isNaN(n)) return null;
   return clamp01(s.endsWith('%') ? n / 100 : (n > 1 ? n / 100 : n));
+}
+
+// Abreviatura de quien hace cada hito, para las etiquetas de la hoja.
+const CORTO = { [ACTORES.pm]: 'PM', [ACTORES.admin]: 'Adm.', [ACTORES.dirOps]: 'Dir. Ops.', [ACTORES.mesa]: 'Mesa', [ACTORES.gerencias]: 'Gerencias' };
+
+/**
+ * Texto de la lista desplegable de la hoja para un nivel: «40% · Contratos, pólizas y recibos (Adm.)».
+ * Lo usan la «Guía de captura» de la hoja y el registro (escribe la etiqueta, no solo el número).
+ * @param {object} etapa  criterio de CONFIG.etapas
+ * @param {number} valor  0 o el valor de uno de sus niveles
+ */
+function etiquetaNivel(etapa, valor) {
+  if (!(valor > EPS)) return '0% · Sin iniciar';
+  const n = (etapa.niveles || []).find(x => Math.abs(x.valor - valor) < EPS);
+  const pct = `${Math.round(valor * 100)}%`;
+  return n ? `${pct} · ${n.hito}${n.aprobacion ? ' ★' : ''} (${CORTO[n.hace] || n.hace})` : pct;
 }
 
 /** TRUE/FALSE de una celda (acepta verdadero, sí, x…). Vacío o no reconocido → null. */
@@ -211,6 +231,7 @@ const minimoTxt = m => m + EPS >= 1 ? 'al 100%' : `en ${pctTxt(m)} o más`;
 function validarRegistro(vals, i, valor) {
   const e = ETAPAS[i];
   if (!e) return { ok: false, motivo: 'Ese criterio no existe en el plan.' };
+  if (e.calculado) return { ok: false, motivo: e.calculado };
   if (typeof valor !== 'number' || ![0, ...(e.niveles || []).map(n => n.valor)].some(v => Math.abs(v - valor) < EPS)) {
     return { ok: false, motivo: `${e.label}: ${pctTxt(valor)} no es un hito del criterio.` };
   }
@@ -285,6 +306,7 @@ function construir(tabla, hoy) {
     let actual = vals.findIndex(v => v < 1 - EPS); if (actual < 0) actual = K;
     // Fechas: asamblea → fecha límite (solo ordena) · último análisis → vigencia · inicio/compromiso → estados de tiempo
     const asambleaRaw = txt(r, idx.asamblea), fa = fechaAsamblea(asambleaRaw, hoyDia), asamblea = fa.fecha;
+    const ultimaRaw = txt(r, idx.ultimaAsamblea), fu = fechaAsamblea(ultimaRaw, hoyDia);
     const fechaLimite = asamblea ? new Date(asamblea.getTime() - CONFIG.diasAntesDeAsamblea * DIA) : null;
     const ultimoAC = parseDate(txt(r, idx.ultimoAC));
     const inicio = CONFIG.estadosDeTiempo ? parseDate(txt(r, idx.inicio)) : null;
@@ -298,7 +320,8 @@ function construir(tabla, hoy) {
       activo: idx.activo >= 0 ? parseBool(cell(r, idx.activo)) : true,
       etapas, vals, avance, avanceCalc, totalHoja, actual, completo: actual >= K,
       administrador: vacioSiMarca(txt(r, idx.administrador)), ciudad: vacioSiMarca(txt(r, idx.ciudad)),
-      asamblea, asambleaRaw, asambleaTexto: fa.texto, asambleaVarias: fa.varias, fechaLimite, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
+      asamblea, asambleaRaw, asambleaTexto: fa.texto, asambleaVarias: fa.varias, fechaLimite,
+      ultimaAsamblea: fu.fecha, ultimaRaw, ultimaTexto: fu.texto, ultimaVarias: fu.varias, diasLimite: fechaLimite ? Math.round((soloFecha(fechaLimite) - hoyDia) / DIA) : null,
       actividades: isNaN(nAct) ? null : nAct, complejidad: complejidadDe(isNaN(nAct) ? null : nAct),
       ultimoAC, analisisVencido: !!(ultimoAC && ultimoAC < vigencia),
       inicio, compromiso, provisional,
@@ -309,7 +332,7 @@ function construir(tabla, hoy) {
     row.estado = clasificar(row, hoy);
     rows.push(row);
   });
-  return { rows, idx, faltan };
+  return { rows, idx, faltan, hoy: hoyDia };
 }
 
 /** Filtro de alcance: 'todos' | 'activos' (Activo PM = TRUE) | 'avance' (avance mayor a 0). */
@@ -373,6 +396,26 @@ function porFechaLimite(a, b) {
  *   enManos          = Map actor → condominios con trabajo abierto cuyo siguiente paso le toca
  *   aprobaciones     = Map aprobador → condominios esperando su aprobación (por fecha límite)
  */
+/**
+ * Aprobador → condominios cuyo siguiente hito en ALGÚN criterio es una puerta de aprobación (por fecha límite).
+ * Sin requisitos entre criterios, una puerta puede estar pendiente aunque no sea el siguiente paso de la ruta principal
+ * (p. ej., la decisión de la mesa directiva sobre comparativos mientras avanza el presupuesto).
+ */
+function pendientesDeAprobar(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    ETAPAS.forEach((e, i) => {
+      if (r.vals[i] >= 1 - EPS) return;
+      const nv = nivelSiguiente(e, r.vals[i]);
+      if (!nv || !nv.aprobacion) return;
+      if (!m.has(nv.hace)) m.set(nv.hace, []);
+      if (!m.get(nv.hace).includes(r)) m.get(nv.hace).push(r);
+    });
+  }
+  for (const l of m.values()) l.sort(porFechaLimite);
+  return m;
+}
+
 function analizar(rows, sel = TODOS) {
   const n = rows.length;
   const pesoSel = pesoDe(sel);
@@ -389,22 +432,28 @@ function analizar(rows, sel = TODOS) {
       requisitos: deps.map(d => ETAPAS[d].label), aporte: n ? ((+e.peso || 0) * suma / n) / pesoSel : 0,
     };
   });
-  let cuello = null;
+  // Cuello: el criterio donde más condominios esperan con sus requisitos listos. Sin requisitos configurados,
+  // el criterio con más condominios iniciados y sin cerrar (ahí se acumula el trabajo).
+  let cuello = null, cuelloPor = 'espera';
   funnel.forEach(f => { if (f.espera > 0 && (!cuello || f.espera > cuello.espera)) cuello = f; });
+  if (!cuello && funnel.every(f => f.espera === null)) {
+    cuelloPor = 'proceso';
+    funnel.forEach(f => { if (f.proceso > 0 && (!cuello || f.proceso > cuello.proceso)) cuello = f; });
+  }
   const sinSalida = funnel.find(f => f.espera > 0 && f.completo === 0) || null;
   const ultima = sel[sel.length - 1];
   const abiertos = rows.filter(r => r.paso && (r.activo === true || r.vals.some(v => v > 0)));
   const conCompromiso = rows.filter(r => r.compromiso);
   const cuenta = k => rows.filter(r => r.estado === k).length;
   return {
-    n, funnel, cuello, sinSalida, sel, parcial: sel.length < K, pesoSel,
+    n, funnel, cuello, cuelloPor, sinSalida, sel, parcial: sel.length < K, pesoSel,
     avance: n ? rows.reduce((a, r) => a + r.avance, 0) / n : 0,
     entregados: rows.filter(r => r.completo).length,
     enElaboracion: rows.filter(r => r.vals[ultima] > 0 && r.vals[ultima] < 1 - EPS).length,
     conAvance: rows.filter(r => r.avance > 0).length,
     abiertos: abiertos.length,
     enManos: agrupar(abiertos, r => r.paso.hace),
-    aprobaciones: agrupar(rows.filter(r => r.paso && r.paso.aprobacion), r => r.paso.hace),
+    aprobaciones: pendientesDeAprobar(rows),
     conFechaLimite: rows.filter(r => r.fechaLimite).length,
     conFechas: CONFIG.estadosDeTiempo && conCompromiso.length > 0,
     conCompromiso: conCompromiso.length,
@@ -452,8 +501,19 @@ function revisarCalidad(D) {
       return [`${r.nombre}: ${e.label} ${pctTxt(v)} (niveles: ${e.niveles.map(nv => Math.round(nv.valor * 100)).join(' · ')}%)`];
     })));
 
-  if (idx.asamblea >= 0) add('warn', 'Fecha de asamblea escrita como texto', 'El tablero la interpretó como se indica y con eso calcula la fecha límite. Captúrala como fecha (03/12/2026) y deja los comentarios en otra columna. Si la celda trae varias fechas, se usa la más temprana.',
-    rows.filter(r => r.asambleaTexto).map(r => `${r.nombre}: «${r.asambleaRaw}» → ${r.asamblea ? r.asamblea.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' }) + (r.asambleaVarias ? ' (había varias fechas)' : '') : 'no se reconoce'}`));
+  // Fechas de asamblea: escritas como texto (se interpretan, pero conviene capturarlas como fecha) y por actualizar.
+  const fmtF = d => d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short', year: 'numeric' });
+  const leida = (raw, f, varias) => `«${raw}» → ${f ? fmtF(f) + (varias ? ' (había varias fechas)' : '') : 'no se reconoce'}`;
+  add('warn', 'Fecha de asamblea escrita como texto', 'El tablero la interpretó como se indica y con eso calcula la fecha límite. Captúrala como fecha (03/12/2026) y deja los comentarios en otra columna. Si la celda trae varias fechas, se usa la más temprana.', [
+    ...(idx.asamblea >= 0 ? rows.filter(r => r.asambleaTexto).map(r => `${r.nombre}: próxima ${leida(r.asambleaRaw, r.asamblea, r.asambleaVarias)}`) : []),
+    ...(idx.ultimaAsamblea >= 0 ? rows.filter(r => r.ultimaTexto).map(r => `${r.nombre}: última ${leida(r.ultimaRaw, r.ultimaAsamblea, r.ultimaVarias)}`) : []),
+  ]);
+  const hoy0 = soloFecha(D.hoy || new Date());
+  add('warn', 'Fechas de asamblea por actualizar', 'Una «próxima» que ya pasó es en realidad la última: muévela a «Última asamblea» y escribe la siguiente. La fecha límite sale de la próxima.', [
+    ...(idx.asamblea >= 0 ? rows.filter(r => r.asamblea && r.asamblea < hoy0).map(r => `${r.nombre}: la próxima (${fmtF(r.asamblea)}) ya pasó`) : []),
+    ...(idx.ultimaAsamblea >= 0 ? rows.filter(r => r.ultimaAsamblea && r.ultimaAsamblea > hoy0).map(r => `${r.nombre}: la última (${fmtF(r.ultimaAsamblea)}) es posterior a hoy`) : []),
+    ...rows.filter(r => r.ultimaAsamblea && r.asamblea && r.ultimaAsamblea > r.asamblea).map(r => `${r.nombre}: la última (${fmtF(r.ultimaAsamblea)}) es posterior a la próxima (${fmtF(r.asamblea)})`),
+  ]);
 
   if (idx.ultimoAC >= 0) add('warn', `Análisis de criticidad de más de ${CONFIG.vigenciaAnalisisMeses} meses`, 'El plan se basaría en un diagnóstico vencido. Programa un nuevo recorrido antes de cerrar la ruta crítica.',
     rows.filter(r => r.analisisVencido).map(r => `${r.nombre}: último análisis ${r.ultimoAC.toLocaleDateString('es-MX')}`));
@@ -525,5 +585,5 @@ function pronostico(serie) {
 export {
   ETAPAS, K, PESO_TOTAL, PESOS_IGUALES, COLS, ESTADOS, norm, parsePct, parseBool, parseDate,
   construir, filtrar, indicesDe, aplicarCriterios, analizar, pctTxt, revisarCalidad, construirHistorial, serieHistorial, pronostico,
-  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea,
+  nivelAlcanzado, nivelSiguiente, siguientePaso, complejidadDe, porFechaLimite, faltantes, validarRegistro, fechaAsamblea, etiquetaNivel,
 };

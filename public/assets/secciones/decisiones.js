@@ -3,14 +3,14 @@
 //        2) bloqueos (y estados de tiempo, si están encendidos), 3) trabajo detenido, 4) frente sin arrancar.
 // Dentro de cada grupo: fecha límite más próxima primero (fecha de asamblea − 7 días).
 import { ACTORES } from '../config.js';
-import { pctTxt, porFechaLimite } from '../logica.js';
+import { ETAPAS, pctTxt, porFechaLimite } from '../logica.js';
 import { esc, chip, pasoTxt, diasTxt, actorTag } from '../nucleo/ui.js';
 
 // Cada puerta de aprobación: título del grupo y qué tiene que pasar para destrabarla.
 const PUERTAS = [
   { actor: ACTORES.dirOps,    titulo: 'Validación del análisis',     accion: 'Validar el análisis de criticidad y su ruta crítica para enviarlos al administrador.' },
   { actor: ACTORES.mesa,      titulo: 'Decisión sobre comparativos', accion: 'El administrador presenta los comparativos evaluados por el PM: ejecutar ya o agregar al presupuesto.' },
-  { actor: ACTORES.gerencias, titulo: 'Aprobación del presupuesto',  accion: 'Gerencia contable y gerencia de operaciones aprueban el presupuesto revisado por el PM.' },
+  { actor: ACTORES.gerencias, titulo: 'Aprobación del presupuesto',  accion: 'Gerencia contable y gerencia de operaciones aprueban el presupuesto con sus correctivos y mejoras.' },
 ];
 const MAX = 6;   // filas por grupo antes de remitir a Detalle
 
@@ -32,8 +32,9 @@ export default {
     for (const p of PUERTAS) {
       const lista = A.aprobaciones.get(p.actor) || [];
       if (!lista.length) continue;
+      const criterio = (ETAPAS.find(e => (e.niveles || []).some(n => n.aprobacion && n.hace === p.actor)) || {}).label || '';
       out.push(`<div class="att-group"><h3>${actorTag(p.actor)} ${esc(p.titulo)} <span>${lista.length}</span></h3>
-        <ul class="att-list">${lista.slice(0, MAX).map(r => linea(r, [r.paso.etapa.label, diasTxt(r.diasLimite)].filter(Boolean).join(' · '))).join('')}</ul>
+        <ul class="att-list">${lista.slice(0, MAX).map(r => linea(r, [criterio, diasTxt(r.diasLimite)].filter(Boolean).join(' · '))).join('')}</ul>
         ${mas(lista.length, 'más en la pestaña Detalle.')}
         <p class="decide"><b>Para destrabar:</b> ${esc(p.accion)}</p></div>`);
     }

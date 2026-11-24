@@ -94,7 +94,9 @@ function escribir_(p) {
     bitacora.setFrozenRows(1);
   }
 
-  celda.setValue(Number(p.valor)).setNumberFormat('0%');
+  // Con etiqueta (lista desplegable de la hoja) se escribe el texto; sin ella, el número con formato de porcentaje.
+  if (p.etiqueta) celda.setValue(String(p.etiqueta));
+  else celda.setValue(Number(p.valor)).setNumberFormat('0%');
   try {
     bitacora.appendRow(p.bitacora.slice(0, ENCABEZADOS.length).map(seguro_));
   } catch (err) {
@@ -113,6 +115,8 @@ function numero_(v) {
   if (typeof v === 'number') return v > 1 ? v / 100 : v;
   var s = String(v == null ? '' : v).replace(/\s/g, '');
   if (!s) return 0;
+  var conPct = s.match(/^(\d+(?:[.,]\d+)?)%/);              // etiqueta de la lista: «40% · Contratos…»
+  if (conPct) return parseFloat(conPct[1].replace(',', '.')) / 100;
   var n = parseFloat(s.replace('%', '').replace(',', '.'));
   if (isNaN(n)) return NaN;
   return /%$/.test(s) || n > 1 ? n / 100 : n;

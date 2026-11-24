@@ -389,3 +389,4 @@ footer { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap;
 .reg-form label em { color: var(--serious); }
 .reg-form .search { width: 100%; }
 .reg-que { font-size: 13px !important; }
+

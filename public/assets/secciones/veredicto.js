@@ -36,7 +36,9 @@ export default {
     if (A.cuello) {
       const resp = A.cuello.etapa.responsable ? ` (${esc(A.cuello.etapa.responsable)})` : '';
       const req = A.cuello.requisitos.map(s => s.toLowerCase());
-      partes.push(`El mayor atasco está en <b>${esc(A.cuello.etapa.label.toLowerCase())}</b>${resp}: ${plural(A.cuello.espera, 'condominio espera', 'condominios esperan')} con ${esc(unir(req))} ${req.length > 1 ? 'listos' : 'lista'}.`);
+      partes.push(A.cuelloPor === 'proceso'
+        ? `Donde más se acumula el trabajo es en <b>${esc(A.cuello.etapa.label.toLowerCase())}</b>${resp}: ${plural(A.cuello.proceso, 'condominio lo tiene', 'condominios lo tienen')} iniciado sin cerrar.`
+        : `El mayor atasco está en <b>${esc(A.cuello.etapa.label.toLowerCase())}</b>${resp}: ${plural(A.cuello.espera, 'condominio espera', 'condominios esperan')} con ${esc(unir(req))} ${req.length > 1 ? 'listos' : 'lista'}.`);
     }
     const proximo = filas.filter(r => !r.completo && r.diasLimite != null && r.diasLimite >= 0).sort(porFechaLimite)[0];
     if (proximo) partes.push(`La fecha límite más próxima es la de <b>${esc(proximo.nombre)}</b> (${diasTxt(proximo.diasLimite)}), con ${pctTxt(proximo.avance)} de avance.`);
