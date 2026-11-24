@@ -50,6 +50,7 @@ export const CONFIG = {
   //   depende      criterios que deben estar al 100% para poder terminarlo (hoy ninguno: cada criterio avanza libre)
   //   paralelo     true = avanza junto a la ruta principal (Criticidad → Presupuesto)
   //   continuo     true = el porcentaje es un promedio o proporción, no tiene que caer exactamente en un nivel
+  //   calculado    texto = la hoja lo calcula con fórmula; no se registra a mano ni desde «Registrar»
   //   niveles      hitos estándar; el porcentaje de la hoja debe corresponder a uno de ellos.
   //                Son también las subtareas que registrará Asana (mismos nombres, mismo orden).
   //       valor      porcentaje del criterio al cumplir el hito
@@ -85,6 +86,7 @@ export const CONFIG = {
     {
       // Avance = promedio de las actividades de la ruta crítica (correctivo mayor y proyectos de mejora).
       key: 'comparativos', label: 'Comparativos', fase: 'plan', peso: 0.25, responsable: admin, depende: [], paralelo: true, continuo: true,
+      calculado: 'Se calcula solo en la hoja: promedio de los cuadros comparativos de la pestaña «Proyectos» (un proyecto = un cuadro).',
       alias: ['comparativos', 'comparativo', 'cuadro comparativo', 'cuadros comparativos'],
       niveles: [
         { valor: 0.20, hito: 'Cotizaciones solicitadas',      hace: admin, registra: admin, evidencia: 'Solicitudes enviadas a proveedores' },

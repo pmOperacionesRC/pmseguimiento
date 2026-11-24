@@ -11,6 +11,7 @@ Saber para qué sirve el tablero                 → 1
 Entender de dónde salen los datos               → 2
 Saber qué columnas lleva la hoja y cómo llenarla → 3
 Registrar un hito desde el tablero              → 3.4
+Registrar proyectos y su cuadro comparativo     → 3.7
 Activar el registro (una vez)                   → 3.5
 Saber qué significa cada porcentaje (hitos)     → 4.2
 Saber cómo se calcula cada cifra                → 4
@@ -218,6 +219,25 @@ Registrado | ID | Condominio | Criterio | Hito | Porcentaje | Anterior | Fecha d
 ```
 
 Una fila por cada hito registrado, también las correcciones («Corrección: …»). Es la historia con fechas reales: de ahí saldrán los tiempos por complejidad que permiten encender los estados de tiempo (4.5), y es el mismo formato que usará Asana (7). La escribe solo «Registrar»: no la edites ni reordenes sus columnas. Para enmendar un registro, registra la corrección. Si la pestaña se borra, se crea de nuevo en el siguiente registro (sin la historia anterior).
+
+### 3.7 Pestaña «Proyectos»: un proyecto = un cuadro comparativo
+
+Cada correctivo mayor o mejora que sale del análisis de criticidad es **una fila**, y cada fila es **su cuadro comparativo**. Así el número de cuadros siempre coincide con el número de proyectos.
+
+```
+Condominio ▼    Proyecto                     Tipo ▼            Cuadro comparativo ▼                  Decisión de la mesa ▼
+Parque Alvea    Impermeabilización azotea    Correctivo mayor  100% · Decisión de la mesa ★ (Mesa)   Agregar al presupuesto
+Parque Alvea    Cambio de bombas             Correctivo mayor  60% · Matriz llena (Adm.)             —
+```
+
+**Lo que calcula sola «Hoja 1»** (no se escribe):
+- **Comparativos** = promedio de la columna «Cuadro comparativo» de sus proyectos, con el texto «· N de M con decisión de la mesa». Sin proyectos registrados = 0%.
+- **Actividades Ruta Crítica** = número de proyectos del condominio. De ahí sale la complejidad.
+
+**Reglas:**
+- Se captura en «Proyectos», nunca en la columna «Comparativos» de «Hoja 1». La pestaña «Registrar» del tablero tampoco la toca.
+- Un proyecto no se borra: si se descarta, se deja con su decisión «Descartado». Queda como historia del condominio.
+- La «Decisión de la mesa» va solo cuando el cuadro está al 100%.
 
 ---
 
@@ -530,7 +550,8 @@ v7.4  Planeación Operativa Anual: hitos por criterio con quién lo hace, quién
       fecha límite y complejidad; estados de tiempo apagados; nuevas reglas de calidad
 v7.5  Pestaña «Registrar»: captura de hitos desde el tablero con las reglas del plan, clave por persona,
       bitácora «Hitos» con fecha y evidencia; calidad revisa también los requisitos al 100%
-v7.7  Captura clara: listas con etiqueta («40% · …»), notas y colores en encabezados, pestaña «Guía de captura»;
+v7.7  Pestaña «Proyectos» (un proyecto = un cuadro comparativo): Comparativos y Actividades se calculan solos;
+      captura clara: listas con etiqueta («40% · …»), notas y colores en encabezados, pestaña «Guía de captura»;
       próxima y última asamblea; Presupuesto en 5 etapas (la 5 incluye la aprobación de gerencias); sin
       requisitos entre criterios; ruta principal Criticidad → Presupuesto; toda puerta ★ pendiente en
       «Requiere decisión»

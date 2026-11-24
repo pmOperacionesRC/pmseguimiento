@@ -231,6 +231,7 @@ const minimoTxt = m => m + EPS >= 1 ? 'al 100%' : `en ${pctTxt(m)} o más`;
 function validarRegistro(vals, i, valor) {
   const e = ETAPAS[i];
   if (!e) return { ok: false, motivo: 'Ese criterio no existe en el plan.' };
+  if (e.calculado) return { ok: false, motivo: e.calculado };
   if (typeof valor !== 'number' || ![0, ...(e.niveles || []).map(n => n.valor)].some(v => Math.abs(v - valor) < EPS)) {
     return { ok: false, motivo: `${e.label}: ${pctTxt(valor)} no es un hito del criterio.` };
   }

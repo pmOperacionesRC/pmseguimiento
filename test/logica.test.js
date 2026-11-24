@@ -209,7 +209,8 @@ test('registro: el siguiente hito válido pasa; fuera de la escala o repetido, n
 });
 
 test('registro: sin requisitos, cada criterio avanza libre; corregir hacia atrás pide motivo', () => {
-  assert.equal(validarRegistro([0.75, 0, 0, 0, 0], C.comp, 0.2).ok, true);
+  assert.equal(validarRegistro([0.75, 0, 0, 0, 0], C.fichas, 0.25).ok, true);
+  assert.match(validarRegistro([0.75, 0, 0, 0, 0], C.comp, 0.2).motivo, /pestaña «Proyectos»/);   // Comparativos se calcula en la hoja
   assert.equal(validarRegistro([0, 0, 0, 0, 0.8], C.pres, 1).ok, true);
   const v = validarRegistro([1, 0, 0.4, 0, 0], C.crit, 0.75);
   assert.deepEqual([v.ok, v.retroceso, v.pideNota], [true, true, true]);

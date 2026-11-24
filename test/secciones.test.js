@@ -162,7 +162,9 @@ test('Registrar: sin activar es lista de verificación; activado, registra el si
 
   const tarjetas = [...el.querySelectorAll('.reg-crit')];
   const comparativos = tarjetas[2];
-  assert.equal(comparativos.querySelector('[data-accion="registrar"]').disabled, false);   // sin requisitos: nada bloquea
+  assert.ok(comparativos.querySelector('[data-accion="registrar"]').disabled);               // se calcula en la hoja (pestaña Proyectos)
+  assert.match(comparativos.textContent, /pestaña «Proyectos»/);
+  assert.equal(tarjetas[1].querySelector('[data-accion="registrar"]').disabled, false);    // sin requisitos: Fichas avanza libre
   assert.match(tarjetas[4].textContent, /Siguiente: Método explicado y carpeta compartida/);
 
   // Puerta de aprobación: sin evidencia no se envía; con evidencia, sí
