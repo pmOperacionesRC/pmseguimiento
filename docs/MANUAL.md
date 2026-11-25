@@ -217,16 +217,18 @@ Una fila por cada hito registrado, también las correcciones («Corrección: …
 
 ### 3.7 Pestaña «Proyectos»: un proyecto = un cuadro comparativo
 
-Cada correctivo mayor o mejora que sale del análisis de criticidad es **una fila**, y cada fila es **su cuadro comparativo**. Así el número de cuadros siempre coincide con el número de proyectos.
+Cada proyecto que sale del análisis de criticidad es **una fila**. La columna «¿Requiere cuadro comparativo?» dice si esa fila lleva cuadro (Sí) o no (No, por ejemplo un preventivo menor).
 
 ```
-Condominio ▼    Proyecto                     Tipo ▼            Cuadro comparativo ▼                  Decisión de la mesa ▼
-Parque Alvea    Impermeabilización azotea    Correctivo mayor  100% · Decisión de la mesa ★ (Mesa)   Agregar al presupuesto
-Parque Alvea    Cambio de bombas             Correctivo mayor  60% · Matriz llena                    —
+Condominio ▼    Proyecto                     Tipo ▼            ¿Requiere cuadro? ▼  Cuadro comparativo ▼           Decisión de la mesa ▼
+Parque Alvea    Impermeabilización azotea    Correctivo mayor  Sí                   100% · Decisión de la mesa ★   Agregar al presupuesto
+Parque Alvea    Cambio de bombas             Correctivo mayor  Sí                   60% · Matriz llena             —
+Parque Alvea    Señalética de calles         Preventivo menor  No                   —                              —
 ```
 
 **Lo que calcula sola «Hoja 1»** (no se escribe):
-- **Comparativos** = promedio de la columna «Cuadro comparativo» de sus proyectos, con el texto «· N de M con decisión de la mesa». Sin proyectos registrados = 0%.
+- **Comparativos** = promedio de la columna «Cuadro comparativo» de sus proyectos **que requieren cuadro**, con el texto «· N de M con decisión de la mesa». «¿Requiere cuadro comparativo?» vacío cuenta como Sí. Sin proyectos registrados = 0%. Con proyectos, pero ninguno requiere cuadro = 100% («ningún proyecto requiere cuadro»).
+- **Actividades Ruta Crítica** cuenta todos los proyectos, requieran cuadro o no.
 - **Actividades Ruta Crítica** = número de proyectos del condominio. De ahí sale la complejidad.
 
 **Reglas:**
@@ -547,7 +549,8 @@ v7.7  Pestaña «Proyectos» (un proyecto = un cuadro comparativo): Comparativos
       requisitos entre criterios; ruta principal Criticidad → Presupuesto; toda puerta ★ pendiente en
       «Requiere decisión»
 v7.8  «Seguimiento Operación Condominial»: «Entregables completos» en lugar de «Plan aprobado»; cifra
-      «Presupuestos aprobados»; sin «Requiere decisión» ni textos de quién hace cada hito (en tablero y hoja)
+      «Presupuestos aprobados»; sin «Requiere decisión» ni textos de quién hace cada hito (en tablero y hoja);
+      «Proyectos» con columna «¿Requiere cuadro comparativo?» (No = fuera del promedio de Comparativos)
 v7.6  Entrega: fechas de asamblea escritas como texto, columna «Ciudad», «Registrar» oculta hasta activarse,
       textos para Dirección
 ```

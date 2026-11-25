@@ -86,7 +86,7 @@ export const CONFIG = {
     {
       // Avance = promedio de las actividades de la ruta crítica (correctivo mayor y proyectos de mejora).
       key: 'comparativos', label: 'Comparativos', fase: 'plan', peso: 0.25, responsable: admin, depende: [], paralelo: true, continuo: true,
-      calculado: 'Se calcula solo en la hoja: promedio de los cuadros comparativos de la pestaña «Proyectos» (un proyecto = un cuadro).',
+      calculado: 'Se calcula solo en la hoja: promedio de los cuadros comparativos de la pestaña «Proyectos», solo de los proyectos que requieren cuadro.',
       alias: ['comparativos', 'comparativo', 'cuadro comparativo', 'cuadros comparativos'],
       niveles: [
         { valor: 0.20, hito: 'Cotizaciones solicitadas',      hace: admin, registra: pm, evidencia: 'Solicitudes enviadas a proveedores' },
